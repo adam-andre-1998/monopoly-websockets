@@ -165,8 +165,15 @@ export const resolveTile = (state: GameState, playerId: string, _diceResult: num
     case 'chest': {
       const deck = tile.tileType === 'chance' ? chanceCards : chestCards;
       const card = deck[Math.floor(Math.random() * deck.length)];
+      const tileBeforeCard = player.currentTile;
       applyCard(state, playerId, card);
-      nextTurn(state);
+      // Movement cards trigger the same effect as a normal roll landing on the
+      // destination: rent, taxes, purchase offers, or another card draw.
+      if (player.currentTile !== tileBeforeCard && !player.isJail) {
+        resolveTile(state, playerId, diceResult);
+      } else {
+        nextTurn(state);
+      }
       break;
     }
     default:
