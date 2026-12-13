@@ -165,6 +165,12 @@ export const resolveTile = (state: GameState, playerId: string, _diceResult: num
     case 'chest': {
       const deck = tile.tileType === 'chance' ? chanceCards : chestCards;
       const card = deck[Math.floor(Math.random() * deck.length)];
+      state.boardState.drawnCards.push({
+        id: state.boardState.nextCardId,
+        deck: tile.tileType,
+        message: card.message,
+      });
+      state.boardState.nextCardId += 1;
       const tileBeforeCard = player.currentTile;
       applyCard(state, playerId, card);
       // Movement cards trigger the same effect as a normal roll landing on the

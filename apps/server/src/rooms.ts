@@ -11,6 +11,7 @@ export interface Room {
   // Interval handle for a running property auction's countdown, if any.
   auctionTimer?: ReturnType<typeof setInterval>;
   pendingTrades: Map<string, TradeOffer>;
+  cardTimer?: ReturnType<typeof setTimeout>;
 }
 
 const rooms = new Map<string, Room>();
@@ -34,6 +35,8 @@ const freshState = (): GameState => ({
     logs: [],
     diceValue: { dice1: 0, dice2: 0 },
     ownedProps: {},
+    drawnCards: [],
+    nextCardId: 1,
     winner: null,
     auction: null,
   },

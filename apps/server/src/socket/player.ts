@@ -75,6 +75,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     // Drop the room entirely once no players remain.
     if (state.boardState.players.length === 0) {
       if (room.auctionTimer) clearInterval(room.auctionTimer);
+      if (room.cardTimer) clearTimeout(room.cardTimer);
       deleteRoom(room.id);
       return;
     }

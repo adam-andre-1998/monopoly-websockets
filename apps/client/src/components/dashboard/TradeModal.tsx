@@ -139,7 +139,7 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
                   disabled={!hasOffer || !validCash}
                   onClick={sendTrade}
                 >
-                  Send trade offer
+                  Send Trade
                 </button>
               </footer>
             </motion.section>

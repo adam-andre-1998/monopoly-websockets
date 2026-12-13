@@ -30,7 +30,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
       || state.boardState.ownedProps[tileId]?.id !== socket.id)) return;
     if (requestedIds.some((tileId) => !Number.isInteger(tileId)
       || !tileState[tileId]
-      || state.boardState.ownedProps[tileId]?.id !== target.id)) return;
+      || state.boardState.ownedProps[tileId]?.id !== request.targetPlayerId)) return;
 
     const offer: TradeOffer = {
       ...request,
@@ -39,12 +39,12 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
       offerId: randomUUID(),
       fromPlayerId: socket.id,
       fromPlayerName: proposer.name,
-      toPlayerId: target.id,
+      toPlayerId: request.targetPlayerId,
       toPlayerName: target.name,
     };
     room.pendingTrades.set(offer.offerId, offer);
     sendToLog(state, `${proposer.name} sent a trade offer to ${target.name}.`);
-    io.to(target.id).emit('trade offer received', offer);
+    io.to(offer.toPlayerId).emit('trade offer received', offer);
     io.to(room.id).emit('update', state);
   });
 
@@ -74,10 +74,10 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     }
     if (proposer.accountBalance < offer.offeredCash
       || recipient.accountBalance < offer.requestedCash
-      || offer.offeredPropertyIds.some((tileId) => state.boardState.ownedProps[tileId]?.id !== proposer.id)
-      || offer.requestedPropertyIds.some((tileId) => state.boardState.ownedProps[tileId]?.id !== recipient.id)) {
+      || offer.offeredPropertyIds.some((tileId) => state.boardState.ownedProps[tileId]?.id !== offer.fromPlayerId)
+      || offer.requestedPropertyIds.some((tileId) => state.boardState.ownedProps[tileId]?.id !== offer.toPlayerId)) {
       room.pendingTrades.delete(offerId);
-      io.to(proposer.id).emit('trade offer result', {
+      io.to(offer.fromPlayerId).emit('trade offer result', {
         offerId, accepted: false, responderName: recipient.name,
       });
       return;
@@ -86,16 +86,16 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     proposer.accountBalance += offer.requestedCash - offer.offeredCash;
     recipient.accountBalance += offer.offeredCash - offer.requestedCash;
     offer.offeredPropertyIds.forEach((tileId) => {
-      state.boardState.ownedProps[tileId].id = recipient.id;
+      state.boardState.ownedProps[tileId].id = offer.toPlayerId;
       state.boardState.ownedProps[tileId].color = recipient.color;
     });
     offer.requestedPropertyIds.forEach((tileId) => {
-      state.boardState.ownedProps[tileId].id = proposer.id;
+      state.boardState.ownedProps[tileId].id = offer.fromPlayerId;
       state.boardState.ownedProps[tileId].color = proposer.color;
     });
     room.pendingTrades.delete(offerId);
     sendToLog(state, `${recipient.name} accepted ${proposer.name}'s trade offer.`);
-    io.to(proposer.id).emit('trade offer result', {
+    io.to(offer.fromPlayerId).emit('trade offer result', {
       offerId, accepted: true, responderName: recipient.name,
     });
     io.to(room.id).emit('update', state);

@@ -9,6 +9,7 @@ import TradeModal from './dashboard/TradeModal';
 import IncomingTradeOffers from './dashboard/IncomingTradeOffers';
 import AuctionPanel from './dashboard/AuctionPanel';
 import WinnerBanner from './dashboard/WinnerBanner';
+import CardAnnouncement from './dashboard/CardAnnouncement';
 
 export default function Dashboard() {
   const { state, playerId, socketFunctions } = useContext(stateContext);
@@ -41,6 +42,7 @@ export default function Dashboard() {
   return (
     <section className="center__dashboard--container">
       <section className="center__dashboard">
+        <article className="center__dashboard--img" aria-hidden="true" />
         <PlayerList activePlayerId={activePlayerId} onTrade={setTradeTargetId} />
 
         <section className="center__dashboard__block">
@@ -50,6 +52,7 @@ export default function Dashboard() {
           <IncomingTradeOffers />
           <AuctionPanel />
           <WinnerBanner />
+          <CardAnnouncement />
           {state.loaded && !state.boardState.gameStarted
             ? (
               <button className="button__start-game" type="button" onClick={() => socketFunctions.startGame()}>

@@ -122,6 +122,8 @@ export interface BoardState {
   logs: string[];
   diceValue: DiceValue;
   ownedProps: Record<number, OwnedProp>;
+  drawnCards: DrawnCard[];
+  nextCardId: number;
   // Set once a single player remains; drives the win screen.
   winner: FinishedPlayer | null;
   // The live property auction, or null when none is running.
@@ -157,4 +159,10 @@ export interface TradeOfferResult {
   offerId: string;
   accepted: boolean;
   responderName: string;
+}
+
+export interface DrawnCard {
+  id: number;
+  deck: 'chance' | 'chest';
+  message: string;
 }

@@ -9,6 +9,7 @@ import {
 } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import { scheduleCardDismissal } from './cards';
 
 export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
   // Start the game.
@@ -63,6 +64,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (player.isJail) {
       handleJailRoll(state, id, dice);
       io.to(room.id).emit('update', state);
+      scheduleCardDismissal(io, room);
       return;
     }
 
@@ -72,6 +74,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     movePlayer(state, id, diceResult);
     resolveTile(state, id, diceResult);
     io.to(room.id).emit('update', state);
+    scheduleCardDismissal(io, room);
   });
 
   // Buy the property the player is standing on. Only the current player may buy,

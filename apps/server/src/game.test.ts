@@ -44,6 +44,8 @@ const makeState = (): GameState => ({
     logs: [],
     diceValue: { dice1: 0, dice2: 0 },
     ownedProps: {},
+    drawnCards: [],
+    nextCardId: 1,
     winner: null,
     auction: null,
   },
@@ -107,12 +109,12 @@ describe('movePlayer', () => {
     expect(state.players.p1.accountBalance).toBe(1700);
   });
 
-  it('pays the GO bonus when landing exactly on GO', () => {
+  it('pays $400 when landing exactly on GO', () => {
     const state = makeState();
     addPlayer(state, 'p1', { currentTile: 38, accountBalance: 1500 });
     movePlayer(state, 'p1', 2);
     expect(state.players.p1.currentTile).toBe(0);
-    expect(state.players.p1.accountBalance).toBe(1700);
+    expect(state.players.p1.accountBalance).toBe(1900);
   });
 });
 

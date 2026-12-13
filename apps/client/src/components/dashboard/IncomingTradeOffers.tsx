@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { tileState, type TradeOffer } from '@monopoly/shared';
 import stateContext from '../../internal';
 import { useToast } from '../Toast';
+import propertyColors from '../propertyColors';
 import { useModalMotion } from './useModalMotion';
 import { formatMoney } from './format';
 
@@ -35,9 +36,24 @@ export default function IncomingTradeOffers() {
     else socketFunctions.declineTradeOffer(current.offerId);
   };
 
-  const propertyNames = (ids: number[]) => ids.length
-    ? ids.map(id => tileState[id]?.streetName ?? 'Property').join(', ')
-    : 'None';
+  const propertyList = (ids: number[]) => ids.length
+    ? (
+      <ul className="trade-response__properties">
+        {ids.map(id => {
+          const tile = tileState[id];
+          return (
+            <li key={id}>
+              <span
+                className="trade-response__property-color"
+                style={{ backgroundColor: propertyColors[tile?.color ?? ''] ?? '#777' }}
+              />
+              {tile?.streetName ?? 'Property'}
+            </li>
+          );
+        })}
+      </ul>
+    )
+    : <p className="trade-response__none">None</p>;
 
   return (
     <AnimatePresence>
@@ -48,12 +64,12 @@ export default function IncomingTradeOffers() {
               <h2>{`Trade offer from ${current.fromPlayerName}`}</h2>
               <section className="trade-response__side">
                 <h3>They offer</h3>
-                <p>{propertyNames(current.offeredPropertyIds)}</p>
+                {propertyList(current.offeredPropertyIds)}
                 <p>Cash: {formatMoney(current.offeredCash)}</p>
               </section>
               <section className="trade-response__side">
                 <h3>They request from you</h3>
-                <p>{propertyNames(current.requestedPropertyIds)}</p>
+                {propertyList(current.requestedPropertyIds)}
                 <p>Cash: {formatMoney(current.requestedCash)}</p>
               </section>
               <div className="trade-modal__actions">

@@ -7,7 +7,8 @@ export const rollDice = (): DiceValue => {
   return { dice1: rollOne(), dice2: rollOne() };
 };
 
-// Advance a player `steps` tiles forward, granting the pass-GO bonus on wrap.
+// Advance a player `steps` tiles forward. Passing GO pays $200; landing exactly
+// on it with a roll pays $400.
 export const movePlayer = (state: GameState, playerId: string, steps: number): void => {
   const player = state.players[playerId];
   if (!player) return;
@@ -16,7 +17,11 @@ export const movePlayer = (state: GameState, playerId: string, steps: number): v
     player.currentTile = from + steps;
   } else {
     player.currentTile = from + steps - 40;
-    player.accountBalance += 200;
-    sendToLog(state, `${player.name} has passed start and received $200`);
+    const landedOnGo = from + steps === 40;
+    const salary = landedOnGo ? 400 : 200;
+    player.accountBalance += salary;
+    sendToLog(state, landedOnGo
+      ? `${player.name} landed on GO and received $400.`
+      : `${player.name} passed GO and received $200.`);
   }
 };

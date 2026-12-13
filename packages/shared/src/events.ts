@@ -26,6 +26,7 @@ export interface ClientToServerEvents {
   'create trade offer': (offer: TradeOfferRequest) => void;
   'accept trade offer': (offerId: string) => void;
   'decline trade offer': (offerId: string) => void;
+  'dismiss drawn card': (cardId: number) => void;
   // Building / mortgaging (property owner only).
   'build house': (tileID: number) => void;
   'sell house': (tileID: number) => void;
