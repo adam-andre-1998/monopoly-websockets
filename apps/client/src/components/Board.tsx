@@ -91,7 +91,7 @@ function Board() {
               <Log />
               <Dashboard />
             </section>
-            {state.loaded && !state.boardState.gameStarted
+            {state.loaded && !state.boardState.gameStarted && !state.boardState.openingRoll
               ? (
                 <button
                   className="button__start-game button__start-game--board-corner"

@@ -13,20 +13,25 @@ import {
 import { drawRoomCard, getActionRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { chargeDebts, turnIsBlocked } from '../game/debt';
+import { beginOpeningRoll, rollForTurnOrder } from '../game/openingRoll';
 import { publishResolution } from './auction';
 
 export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
-  // Start the game.
+  // Lock the roster and collect opening rolls before the first board turn.
   socket.on('start game', () => {
     const playerId = socket.data.playerId;
     const room = getActionRoom(socket.data);
     if (!room || !playerId) return;
     const { state } = room;
-    if (state.boardState.gameStarted || !state.players[playerId]) return;
-    state.boardState.gameStarted = true;
-    sendToLog(state, 'The game has started. Good luck!');
-    nextTurn(state);
+    if (!state.players[playerId] || !beginOpeningRoll(state)) return;
     io.to(room.id).emit('update', state);
+  });
+
+  socket.on('roll for order', (round) => {
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId || !rollForTurnOrder(room.state, playerId, round)) return;
+    io.to(room.id).emit('update', room.state);
   });
 
   // Roll the dice (server-authoritative). The server generates the dice, moves

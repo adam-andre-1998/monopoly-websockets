@@ -77,7 +77,7 @@ export default function Dice() {
   // happen server-side, so the client only asks to roll on its turn.
   const isMyTurn = state.boardState.currentPlayer.id === playerId;
   const utilityRentPending = state.turnInfo.utilityRentPending === true;
-  const canRoll = isMyTurn
+  const canRoll = state.boardState.gameStarted && isMyTurn
     && !state.boardState.pendingDebt
     && !state.boardState.bankruptcyOffer
     && !state.boardState.auction

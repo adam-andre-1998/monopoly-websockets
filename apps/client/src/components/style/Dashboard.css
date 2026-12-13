@@ -414,6 +414,38 @@
   font-size: 2vmin;
 }
 
+.opening-roll {
+  width: min(90vw, 27rem);
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.opening-roll__overlay.modal__overlay {
+  z-index: 1250;
+}
+
+.opening-roll__results {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opening-roll__results li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid #b8c9b0;
+  text-align: left;
+}
+
+.opening-roll > button {
+  align-self: center;
+}
+
 .debt-panel {
   width: min(90vw, 36rem);
   max-width: 90vw;

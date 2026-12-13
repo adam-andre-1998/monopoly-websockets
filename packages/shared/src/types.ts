@@ -100,6 +100,13 @@ export interface CurrentPlayer {
   doublesCount: number;
 }
 
+export interface OpeningRoll {
+  round: number;
+  // Groups are in turn order. Members of the same group still need a tiebreaker.
+  groups: string[][];
+  rolls: Partial<Record<string, Array<{ round: number; dice: DiceValue }>>>;
+}
+
 export interface TurnInfo {
   canBuyProp?: boolean;
   // The current player must roll again to determine rent on an owned utility.
@@ -130,6 +137,8 @@ export interface Auction {
 }
 
 export interface BoardState {
+  openingRoll?: OpeningRoll;
+  openingRollResult?: { order: string[]; rolls: OpeningRoll['rolls'] };
   pendingDebt?: {
     debtorId: string;
     creditorId: string | null;

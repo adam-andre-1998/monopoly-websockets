@@ -19,6 +19,7 @@ export interface SocketFunctions {
   declineTradeOffer: (offerId: string) => void;
   dismissDrawnCard: (cardId: number) => void;
   startGame: () => void;
+  rollForOrder: (round: number) => void;
   buildHouse: (tileID: number) => void;
   sellHouse: (tileID: number) => void;
   mortgageProperty: (tileID: number) => void;

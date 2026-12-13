@@ -11,6 +11,7 @@ import AuctionPanel from './dashboard/AuctionPanel';
 import WinnerBanner from './dashboard/WinnerBanner';
 import CardAnnouncement from './dashboard/CardAnnouncement';
 import DebtPanel from './dashboard/DebtPanel';
+import OpeningRollPanel from './dashboard/OpeningRollPanel';
 
 export default function Dashboard() {
   const { state, playerId } = useContext(stateContext);
@@ -61,6 +62,7 @@ export default function Dashboard() {
           <TradeModal targetPlayerId={tradeTargetId} onClose={() => setTradeTargetId(false)} />
           <IncomingTradeOffers />
           <AuctionPanel />
+          <OpeningRollPanel />
           <DebtPanel />
           <WinnerBanner />
           <CardAnnouncement />

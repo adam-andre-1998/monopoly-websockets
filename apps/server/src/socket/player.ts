@@ -31,7 +31,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       socket.emit('join rejected', 'That name is already connected in this room.');
       return;
     }
-    if (!existing && state.boardState.gameStarted) {
+    if (!existing && (state.boardState.gameStarted || state.boardState.openingRoll)) {
       socket.emit('join rejected', 'This game has started. Enter your original name to rejoin.');
       return;
     }
@@ -93,7 +93,8 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       room.auctionTimer = undefined;
       room.cardTimer = undefined;
     }
-    if (room.connections.size === 0 && (!state.boardState.gameStarted || state.boardState.winner)) {
+    const hasMatch = state.boardState.gameStarted || state.boardState.openingRoll;
+    if (room.connections.size === 0 && (!hasMatch || state.boardState.winner)) {
       if (room.auctionTimer) clearInterval(room.auctionTimer);
       if (room.cardTimer) clearTimeout(room.cardTimer);
       deleteRoom(room.id);

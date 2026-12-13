@@ -24,7 +24,7 @@ export default function PlayerList({
       {state.loaded
         ? (
           <ul className="player-list">
-            {Object.keys(state.players).map((player) => {
+            {state.boardState.players.map((player) => {
               const {
                 name, color, accountBalance, isJail, jailRounds, getOutOfJailCards, completedFirstLap,
               } = state.players[player];

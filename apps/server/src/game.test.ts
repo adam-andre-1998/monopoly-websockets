@@ -19,6 +19,7 @@ import {
   finalizeAuction,
 } from './game';
 import { chooseBankruptcyDeed, continueDebtResolution } from './game/debt';
+import { beginOpeningRoll, rollForTurnOrder } from './game/openingRoll';
 
 // ---- Test fixtures ----
 //
@@ -561,6 +562,59 @@ describe('resolveTile', () => {
     resolveTile(state, 'p1', 0);
     expect(state.players.p1.isJail).toBe(true);
     expect(state.players.p1.currentTile).toBe(10);
+  });
+});
+
+describe('opening rolls', () => {
+  const rollTotal = (value: number) => () => {
+    const dice1 = Math.min(6, value - 1);
+    return { dice1, dice2: value - dice1 };
+  };
+
+  it('waits for everyone to roll before starting with the highest total', () => {
+    const state = makeState();
+    state.boardState.gameStarted = false;
+    addPlayer(state, 'ava');
+    addPlayer(state, 'ben');
+    addPlayer(state, 'cora');
+    expect(beginOpeningRoll(state)).toBe(true);
+    expect(rollForTurnOrder(state, 'ava', 1, rollTotal(6))).toBe(true);
+    expect(rollForTurnOrder(state, 'ava', 1, rollTotal(12))).toBe(false);
+    expect(rollForTurnOrder(state, 'cora', 1, rollTotal(9))).toBe(true);
+    expect(state.boardState.gameStarted).toBe(false);
+    expect(rollForTurnOrder(state, 'ben', 1, rollTotal(5))).toBe(true);
+    expect(state.boardState.players).toEqual(['cora', 'ava', 'ben']);
+    expect(state.boardState.currentPlayer.id).toBe('cora');
+    expect(state.boardState.gameStarted).toBe(true);
+    expect(state.players.cora.currentTile).toBe(0);
+    nextTurn(state);
+    expect(state.boardState.currentPlayer.id).toBe('ava');
+  });
+
+  it('keeps each tied group in its original position through repeated tiebreakers', () => {
+    const state = makeState();
+    state.boardState.gameStarted = false;
+    for (const id of ['a', 'b', 'c', 'd', 'e']) addPlayer(state, id);
+    beginOpeningRoll(state);
+    for (const [id, score] of Object.entries({ a: 9, b: 9, c: 7, d: 6, e: 6 })) {
+      rollForTurnOrder(state, id, 1, rollTotal(score));
+    }
+
+    expect(state.boardState.openingRoll?.groups).toEqual([['a', 'b'], ['c'], ['d', 'e']]);
+    expect(rollForTurnOrder(state, 'c', 2, rollTotal(12))).toBe(false);
+    expect(rollForTurnOrder(state, 'a', 1, rollTotal(12))).toBe(false);
+    for (const [id, score] of Object.entries({ a: 3, b: 3, d: 11, e: 12 })) {
+      rollForTurnOrder(state, id, 2, rollTotal(score));
+    }
+    expect(state.boardState.openingRoll?.groups).toEqual([['a', 'b'], ['c'], ['e'], ['d']]);
+    expect(rollForTurnOrder(state, 'e', 3, rollTotal(12))).toBe(false);
+    rollForTurnOrder(state, 'a', 3, rollTotal(3));
+    rollForTurnOrder(state, 'b', 3, rollTotal(4));
+    expect(state.boardState.openingRoll).toBeUndefined();
+    expect(state.boardState.players).toEqual(['b', 'a', 'c', 'e', 'd']);
+    expect(state.boardState.openingRollResult?.order).toEqual(['b', 'a', 'c', 'e', 'd']);
+    expect(state.boardState.openingRollResult?.rolls.b?.map(({ dice }) => dice.dice1 + dice.dice2))
+      .toEqual([9, 3, 4]);
   });
 });
 

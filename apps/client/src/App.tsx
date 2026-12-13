@@ -23,6 +23,7 @@ const socketFunctions: SocketFunctions = {
   declineTradeOffer: (offerId) => socket.emit('decline trade offer', offerId),
   dismissDrawnCard: (cardId) => socket.emit('dismiss drawn card', cardId),
   startGame: () => socket.emit('start game', ''),
+  rollForOrder: (round) => socket.emit('roll for order', round),
   buildHouse: (tileID) => socket.emit('build house', tileID),
   sellHouse: (tileID) => socket.emit('sell house', tileID),
   mortgageProperty: (tileID) => socket.emit('mortgage property', tileID),
