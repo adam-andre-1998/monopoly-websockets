@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { tileState, type TradeOffer } from '@monopoly/shared';
+import { hasBuildingsInPropertyGroup, tileState, type TradeOffer } from '@monopoly/shared';
 import stateContext from '../../internal';
 import { useToast } from '../Toast';
 import propertyColors from '../propertyColors';
@@ -20,17 +20,28 @@ export default function IncomingTradeOffers() {
         ? `${result.responderName} accepted your trade offer.`
         : `${result.responderName} declined your trade offer.`);
     };
+    const onCancelled = (offerId: string, disconnectedName: string) => {
+      setOffers(previous => previous.filter(offer => offer.offerId !== offerId));
+      toast.show(`Trade canceled because ${disconnectedName} disconnected.`);
+    };
+    const onDisconnect = () => setOffers([]);
     socket.on('trade offer received', onOffer);
     socket.on('trade offer result', onResult);
+    socket.on('trade offer cancelled', onCancelled);
+    socket.on('disconnect', onDisconnect);
     return () => {
       socket.off('trade offer received', onOffer);
       socket.off('trade offer result', onResult);
+      socket.off('trade offer cancelled', onCancelled);
+      socket.off('disconnect', onDisconnect);
     };
   }, [socket, toast]);
 
   const current = offers[0];
+  const hasBlockedProperty = current && [...current.offeredPropertyIds, ...current.requestedPropertyIds]
+    .some(id => hasBuildingsInPropertyGroup(state.boardState.ownedProps, id));
   const respond = (accept: boolean) => {
-    if (!current) return;
+    if (!current || (accept && hasBlockedProperty)) return;
     setOffers(previous => previous.filter(offer => offer.offerId !== current.offerId));
     if (accept) socketFunctions.acceptTradeOffer(current.offerId);
     else socketFunctions.declineTradeOffer(current.offerId);
@@ -48,6 +59,7 @@ export default function IncomingTradeOffers() {
                 style={{ backgroundColor: propertyColors[tile?.color ?? ''] ?? '#777' }}
               />
               {tile?.streetName ?? 'Property'}
+              {state.boardState.ownedProps[id]?.mortgaged ? <small> (Mortgaged)</small> : null}
             </li>
           );
         })}
@@ -72,9 +84,10 @@ export default function IncomingTradeOffers() {
                 {propertyList(current.requestedPropertyIds)}
                 <p>Cash: {formatMoney(current.requestedCash)}</p>
               </section>
+              {hasBlockedProperty && <p>Sell all buildings in the affected color groups before accepting.</p>}
               <div className="trade-modal__actions">
                 <button type="button" className="modal__button--no" onClick={() => respond(false)}>Decline</button>
-                <button type="button" className="modal__button--yes" onClick={() => respond(true)}>Accept</button>
+                <button type="button" className="modal__button--yes" disabled={hasBlockedProperty} onClick={() => respond(true)}>Accept</button>
               </div>
             </motion.section>
           </motion.div>

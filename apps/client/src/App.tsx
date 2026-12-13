@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import type { GameState } from '@monopoly/shared';
 import Board from './components/Board';
@@ -72,30 +72,56 @@ const reducer = (state: GameState, action: Action): GameState => {
 export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [playerId, setPlayerId] = useState<string | false>(false);
-  const [joined, setJoined] = useState(false);
+  const [seatReady, setSeatReady] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState('');
+  const joinRequest = useRef<{ name: string; roomId: string } | null>(null);
 
   const handleJoin = (name: string, roomId: string) => {
-    socketFunctions.newPlayer(name, roomId);
-    setJoined(true);
+    joinRequest.current = { name, roomId };
+    setJoinError('');
+    setJoining(true);
+    if (socket.connected) socketFunctions.newPlayer(name, roomId);
   };
 
   useEffect(() => {
-    const onConnect = () => setPlayerId(socket.id ?? false);
+    const onConnect = () => {
+      const request = joinRequest.current;
+      if (request) socketFunctions.newPlayer(request.name, request.roomId);
+    };
+    const onDisconnect = () => setSeatReady(false);
+    const onSeatJoined = (id: string) => {
+      setPlayerId(id);
+      setSeatReady(true);
+      setJoining(false);
+    };
+    const onJoinRejected = (message: string) => {
+      joinRequest.current = null;
+      setPlayerId(false);
+      setSeatReady(false);
+      setJoining(false);
+      setJoinError(message);
+    };
     const onUpdate = (newState: GameState) => dispatch({ type: 'updateGameState', payload: newState });
 
-    if (socket.connected) setPlayerId(socket.id ?? false);
     socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on('seat joined', onSeatJoined);
+    socket.on('join rejected', onJoinRejected);
     socket.on('update', onUpdate);
-
-    const preventUnload = () => false;
-    window.onbeforeunload = preventUnload;
 
     return () => {
       socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off('seat joined', onSeatJoined);
+      socket.off('join rejected', onJoinRejected);
       socket.off('update', onUpdate);
-      if (window.onbeforeunload === preventUnload) window.onbeforeunload = null;
     };
   }, []);
+
+  const disconnectedPlayers = state.boardState.winner ? [] : Object.values(state.players)
+    .filter(player => player.disconnected).map(player => player.name);
+  const paused = !seatReady || disconnectedPlayers.length > 0;
 
   return (
     <stateContext.Provider value={{
@@ -103,7 +129,20 @@ export default function App() {
     }}
     >
       <main className="App">
-        {joined ? <Board /> : <JoinForm onJoin={handleJoin} />}
+        {playerId ? (
+          <>
+            <div inert={paused}><Board /></div>
+            {paused && (
+              <div className="modal__overlay pause-overlay">
+                <section className="modal__card" role="status">
+                  <h2>{!seatReady ? 'Reconnecting to your room' : 'Game paused'}</h2>
+                  {seatReady && <p>Waiting for {disconnectedPlayers.join(', ')} to rejoin.</p>}
+                  <p>Use the same name and room code to return to your seat.</p>
+                </section>
+              </div>
+            )}
+          </>
+        ) : <JoinForm onJoin={handleJoin} joining={joining} error={joinError} />}
       </main>
     </stateContext.Provider>
   );

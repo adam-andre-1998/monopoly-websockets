@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { colorGroups, mortgageAmount, mortgageFee, tileState, unmortgageAmount } from '@monopoly/shared';
+import { colorGroups, hasBuildingsInPropertyGroup, mortgageAmount, mortgageFee, tileState, unmortgageAmount } from '@monopoly/shared';
 import stateContext from '../../internal';
 import { formatMoney } from './format';
 
@@ -33,7 +33,7 @@ export default function DebtPanel() {
                   const canSell = deed.houses > 0
                     && group.every(member => ownedProps[member].houses <= deed.houses)
                     && (deed.houses < 5 || housesAvailable >= 4);
-                  const canMortgage = !deed.mortgaged && deed.houses === 0 && group.length === 0;
+                  const canMortgage = !deed.mortgaged && !hasBuildingsInPropertyGroup(ownedProps, id);
                   const groupSale = group[0] === id && housesAvailable < 4
                     && group.some(member => ownedProps[member].houses === 5)
                     ? group.reduce((sum, member) => sum

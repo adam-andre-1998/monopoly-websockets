@@ -72,6 +72,9 @@ function Tile({ initState, id, position }: TileProps) {
   const isOwned = state.loaded
     && Object.prototype.hasOwnProperty.call(state.boardState.ownedProps, id);
   const owned = isOwned ? state.boardState.ownedProps[id] : undefined;
+  const priceOrStatus = owned?.mortgaged
+    ? <span className="tile__mortgaged" title="Mortgaged. Collects no rent.">Mortgaged</span>
+    : initState.price ? `$${initState.price}` : '';
 
   if (!cardsBack[id].clicked) {
     return (
@@ -84,9 +87,6 @@ function Tile({ initState, id, position }: TileProps) {
               style={{ '--owner-color': owned.color } as CSSProperties}
             />
           )
-          : null}
-        {owned && owned.mortgaged
-          ? <div className="tile__mortgaged" title="Mortgaged — collects no rent">M</div>
           : null}
         {owned && owned.houses > 0
           ? (
@@ -109,7 +109,7 @@ function Tile({ initState, id, position }: TileProps) {
               <div className="tile__wrapper">
                 <p className="tile__street-name">{initState.streetName}</p>
                 <PlayerTokens tileId={id} />
-                <p className="tile__price">{`$${initState.price}`}</p>
+                <p className="tile__price">{priceOrStatus}</p>
               </div>
             </>
           )
@@ -117,7 +117,7 @@ function Tile({ initState, id, position }: TileProps) {
             <div className="tile__special--wrapper">
               <p className="tile__special-name">{initState.streetName}</p>
               <PlayerTokens tileId={id} />
-              <p className="tile__special--price">{initState.price ? `$${initState.price}` : ''}</p>
+              <p className="tile__special--price">{priceOrStatus}</p>
             </div>
           )}
         {id === 20

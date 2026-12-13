@@ -3,16 +3,18 @@ import './style/JoinForm.css';
 
 interface JoinFormProps {
   onJoin: (name: string, roomId: string) => void;
+  joining: boolean;
+  error: string;
 }
 
-export default function JoinForm({ onJoin }: JoinFormProps) {
+export default function JoinForm({ onJoin, joining, error }: JoinFormProps) {
   const [name, setName] = useState('');
   const [roomId, setRoomId] = useState('');
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmedName = name.trim();
-    if (!trimmedName) return;
+    if (!trimmedName || joining) return;
     const room = roomId.trim().toUpperCase() || 'LOBBY';
     onJoin(trimmedName, room);
   };
@@ -46,8 +48,9 @@ export default function JoinForm({ onJoin }: JoinFormProps) {
           onChange={e => setRoomId(e.target.value)}
         />
 
-        <button className="join__button" type="submit" disabled={!name.trim()}>
-          Join game
+        {error && <p role="alert">{error}</p>}
+        <button className="join__button" type="submit" disabled={!name.trim() || joining}>
+          {joining ? 'Connecting…' : 'Join game'}
         </button>
       </form>
     </section>

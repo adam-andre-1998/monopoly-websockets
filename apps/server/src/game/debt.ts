@@ -1,5 +1,5 @@
 import {
-  mortgageAmount, mortgageFee, tileState, unmortgageAmount, type GameState,
+  getPropertyGroup, mortgageAmount, mortgageFee, tileState, unmortgageAmount, type GameState,
 } from '@monopoly/shared';
 import { startAuction } from './auction';
 import { playerLog, propertyLog, sendToLog } from './text';
@@ -34,9 +34,16 @@ const assetsFor = (state: GameState, playerId: string) =>
 const saleValue = (id: number, buildings: number): number =>
   Math.floor((tileState[id].houseCost ?? 0) / 2) * buildings;
 
-const liquidationValue = (assets: ReturnType<typeof assetsFor>): number =>
-  assets.reduce((total, { id, deed }) =>
-    total + saleValue(id, deed.houses) + (deed.mortgaged ? 0 : mortgageAmount(tileState[id].price ?? 0)), 0);
+const liquidationValue = (state: GameState, assets: ReturnType<typeof assetsFor>): number =>
+  assets.reduce((total, { id, deed }) => {
+    // An old trade may have left someone else's buildings in this group.
+    const blocked = getPropertyGroup(id).some(member => {
+      const neighbor = state.boardState.ownedProps[member];
+      return neighbor && neighbor.id !== deed.id && neighbor.houses > 0;
+    });
+    const mortgage = deed.mortgaged || blocked ? 0 : mortgageAmount(tileState[id].price ?? 0);
+    return total + saleValue(id, deed.houses) + mortgage;
+  }, 0);
 
 const pay = (state: GameState, debt: Debt, amount: number): void => {
   const debtor = state.players[debt.debtorId];
@@ -52,7 +59,7 @@ const pay = (state: GameState, debt: Debt, amount: number): void => {
 const bankrupt = (state: GameState, debt: Debt, resolution: DebtResolution): void => {
   const debtor = state.players[debt.debtorId];
   const assets = assetsFor(state, debt.debtorId);
-  debtor.accountBalance += liquidationValue(assets);
+  debtor.accountBalance += liquidationValue(state, assets);
   const partial = Math.min(debt.amount, debtor.accountBalance);
   if (partial > 0) pay(state, debt, partial);
 
@@ -107,7 +114,7 @@ export const continueDebtResolution = (state: GameState): void => {
       resolution.debts.shift();
       continue;
     }
-    if (debtor.accountBalance + liquidationValue(assetsFor(state, debt.debtorId)) >= debt.amount) {
+    if (debtor.accountBalance + liquidationValue(state, assetsFor(state, debt.debtorId)) >= debt.amount) {
       if (board.pendingDebt !== debt) {
         sendToLog(state, `${playerLog(debtor)} owes $${debt.amount} for ${debt.reason} and needs to raise cash.`);
       }

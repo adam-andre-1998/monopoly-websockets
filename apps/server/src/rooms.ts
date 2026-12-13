@@ -3,6 +3,7 @@ import {
   chestCards,
   type GameCard,
   type GameState,
+  type SocketData,
   type TradeOffer,
 } from '@monopoly/shared';
 
@@ -12,12 +13,12 @@ interface CardDeck {
 }
 
 // One independent game per room. `state` is mutated in place by the game logic
-// and socket handlers; `colors` is that room's pool of player colours (taken
-// with pop() on join, returned with push() on disconnect).
+// and socket handlers. A seat keeps its identity across socket connections.
 export interface Room {
   id: string;
   state: GameState;
   colors: string[];
+  connections: Map<string, string>;
   // Interval handle for a running property auction's countdown, if any.
   auctionTimer?: ReturnType<typeof setInterval>;
   pendingTrades: Map<string, TradeOffer>;
@@ -114,6 +115,7 @@ export const getOrCreateRoom = (id: string): Room => {
       id,
       state: freshState(),
       colors: freshColors(),
+      connections: new Map(),
       pendingTrades: new Map(),
       chanceDeck: freshDeck(chanceCards),
       chestDeck: freshDeck(chestCards),
@@ -126,6 +128,14 @@ export const getOrCreateRoom = (id: string): Room => {
 export const getRoom = (id: string | undefined): Room | undefined => (
   id ? rooms.get(id) : undefined
 );
+
+export const isRoomPaused = (room: Room): boolean =>
+  !room.state.boardState.winner && Object.values(room.state.players).some(player => player.disconnected);
+
+export const getActionRoom = (data: SocketData): Room | undefined => {
+  const room = getRoom(data.roomId);
+  return room && data.playerId && !isRoomPaused(room) ? room : undefined;
+};
 
 export const deleteRoom = (id: string): void => {
   rooms.delete(id);

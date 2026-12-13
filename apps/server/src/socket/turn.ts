@@ -10,7 +10,7 @@ import {
   playerLog,
   propertyLog,
 } from '../game';
-import { drawRoomCard, getRoom } from '../rooms';
+import { drawRoomCard, getActionRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { chargeDebts, turnIsBlocked } from '../game/debt';
 import { publishResolution } from './auction';
@@ -18,10 +18,11 @@ import { publishResolution } from './auction';
 export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
   // Start the game.
   socket.on('start game', () => {
-    const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId) return;
     const { state } = room;
-    if (state.boardState.gameStarted || !state.players[socket.id]) return;
+    if (state.boardState.gameStarted || !state.players[playerId]) return;
     state.boardState.gameStarted = true;
     sendToLog(state, 'The game has started. Good luck!');
     nextTurn(state);
@@ -31,10 +32,11 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
   // Roll the dice (server-authoritative). The server generates the dice, moves
   // the player, and resolves the landed tile — the client only asks to roll.
   socket.on('roll dice', () => {
-    const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId) return;
     const { state } = room;
-    const { id } = socket;
+    const id = playerId;
     const player = state.players[id];
     // Authority guards: game running and sender's turn. A utility rent roll is
     // the one case where a player may roll again after moving this turn.
@@ -101,13 +103,14 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
   // Buy the property the player is standing on. Only the current player may buy,
   // only on a tile flagged buyable this turn, and only if they can afford it.
   socket.on('buy property', () => {
-    const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId) return;
     const { state } = room;
-    const player = state.players[socket.id];
+    const player = state.players[playerId];
     if (!player) return;
     if (state.boardState.winner || turnIsBlocked(state)) return;
-    if (state.boardState.currentPlayer.id !== socket.id) return;
+    if (state.boardState.currentPlayer.id !== playerId) return;
     if (!state.turnInfo.canBuyProp) return;
     const { currentTile } = player;
     const price = tileState[currentTile].price ?? 0;
@@ -118,13 +121,13 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     }
     player.accountBalance -= price;
     state.boardState.ownedProps[currentTile] = {
-      id: socket.id,
+      id: playerId,
       color: player.color,
       houses: 0,
       mortgaged: false,
     };
     sendToLog(state, `${playerLog(player)} bought ${propertyLog(tileState[currentTile])}.`);
-    finishTurn(state, socket.id);
+    finishTurn(state, playerId);
     io.to(room.id).emit('update', state);
   });
 }

@@ -1,6 +1,6 @@
 import { useState, useContext, useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { tileState, colorGroups, mortgageAmount, unmortgageAmount } from '@monopoly/shared';
+import { tileState, colorGroups, hasBuildingsInPropertyGroup, mortgageAmount, unmortgageAmount } from '@monopoly/shared';
 import cardFlipContext from '../cardFlipContext';
 import stateContext from '../internal';
 import './style/BackOfCard.css';
@@ -30,7 +30,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const minGroupHouses = groupHouses.length ? Math.min(...groupHouses) : 0;
   const maxGroupHouses = groupHouses.length ? Math.max(...groupHouses) : 0;
   const groupHasMortgage = !!group && group.some(t => state.boardState.ownedProps[t]?.mortgaged);
-  const groupHasBuildings = groupHouses.some(count => count > 0);
+  const groupHasBuildings = hasBuildingsInPropertyGroup(state.boardState.ownedProps, id);
   const myBalance = typeof playerId === 'string' ? state.players[playerId]?.accountBalance ?? 0 : 0;
   const houseCost = tile?.houseCost ?? 0;
   const houses = owned?.houses ?? 0;
@@ -44,7 +44,8 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const canSellHouse = isStreet && houses > 0 && houses === maxGroupHouses
     && (houses !== 5 || state.boardState.housesAvailable >= 4);
   const canMortgage = !isMortgaged && houses === 0 && !groupHasBuildings;
-  const canUnmortgage = isMortgaged && myBalance >= unmortgageCost;
+  const isMyTurn = state.boardState.currentPlayer.id === playerId;
+  const canUnmortgage = isMortgaged && isMyTurn && myBalance >= unmortgageCost;
 
   const buildTitle = (() => {
     if (canBuild) return houses === 4 ? `Build a hotel ($${houseCost})` : `Build a house ($${houseCost})`;
@@ -67,9 +68,11 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
     if (groupHasBuildings) return 'Sell all buildings in the colour group first';
     return 'Already mortgaged';
   })();
-  const unmortgageTitle = canUnmortgage
-    ? `Unmortgage for $${unmortgageCost}`
-    : `Unmortgage costs $${unmortgageCost} — can't afford`;
+  const unmortgageTitle = (() => {
+    if (!isMyTurn) return `Unmortgage on your turn for $${unmortgageCost}`;
+    if (!canUnmortgage) return `You need $${unmortgageCost} to unmortgage`;
+    return `Unmortgage for $${unmortgageCost}`;
+  })();
 
   useEffect(() => {
     if (Object.prototype.hasOwnProperty.call(state.boardState.ownedProps, id)) {

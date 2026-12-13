@@ -11,8 +11,11 @@ import type {
 
 export interface ServerToClientEvents {
   update: (state: GameState) => void;
+  'seat joined': (playerId: string) => void;
+  'join rejected': (message: string) => void;
   'trade offer received': (offer: TradeOffer) => void;
   'trade offer result': (result: TradeOfferResult) => void;
+  'trade offer cancelled': (offerId: string, disconnectedName: string) => void;
 }
 
 export interface ClientToServerEvents {
@@ -50,4 +53,5 @@ export type InterServerEvents = Record<string, never>;
 
 export interface SocketData {
   roomId?: string;
+  playerId?: string;
 }

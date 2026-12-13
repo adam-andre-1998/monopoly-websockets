@@ -57,6 +57,7 @@ export interface GameCard {
 }
 
 export interface Player {
+  disconnected?: boolean;
   name: string;
   currentTile: number;
   color: string;

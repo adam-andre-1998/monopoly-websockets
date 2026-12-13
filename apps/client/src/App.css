@@ -8,3 +8,7 @@
   height: 100vh;
   background-color: lightblue;
 }
+
+.pause-overlay.modal__overlay {
+  z-index: 1300;
+}

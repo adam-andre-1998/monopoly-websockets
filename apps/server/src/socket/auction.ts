@@ -7,7 +7,7 @@ import {
   propertyLog,
 } from '../game';
 import type { Room } from '../rooms';
-import { getRoom, returnJailFreeCardToDeck } from '../rooms';
+import { getActionRoom, isRoomPaused, returnJailFreeCardToDeck } from '../rooms';
 import {
   chooseBankruptcyDeed, continueDebtResolution, declineBankruptcyDeeds, takeReturnedCards, turnIsBlocked,
 } from '../game/debt';
@@ -40,7 +40,7 @@ export const publishResolution = (io: AppServer, room: Room): void => {
 };
 
 const startAuctionTimer = (io: AppServer, room: Room): void => {
-  if (!room.state.boardState.auction || room.auctionTimer) return;
+  if (!room.state.boardState.auction || room.auctionTimer || isRoomPaused(room)) return;
   room.auctionTimer = setInterval(() => {
     const { auction } = room.state.boardState;
     if (!auction) {
@@ -59,42 +59,46 @@ const startAuctionTimer = (io: AppServer, room: Room): void => {
 
 export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void {
   socket.on('bankruptcy deed', (tileId, choice) => {
-    const room = getRoom(socket.data.roomId);
-    if (!room || room.state.boardState.bankruptcyOffer?.creditorId !== socket.id) return;
-    chooseBankruptcyDeed(room.state, socket.id, tileId, choice);
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId || room.state.boardState.bankruptcyOffer?.creditorId !== playerId) return;
+    chooseBankruptcyDeed(room.state, playerId, tileId, choice);
     publishResolution(io, room);
   });
 
   socket.on('decline bankruptcy deeds', () => {
-    const room = getRoom(socket.data.roomId);
-    if (!room || room.state.boardState.bankruptcyOffer?.creditorId !== socket.id) return;
-    declineBankruptcyDeeds(room.state, socket.id);
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId || room.state.boardState.bankruptcyOffer?.creditorId !== playerId) return;
+    declineBankruptcyDeeds(room.state, playerId);
     publishResolution(io, room);
   });
 
   // The current player declined to buy the tile they landed on — auction it.
   socket.on('decline property', () => {
-    const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId) return;
     const { state } = room;
-    const player = state.players[socket.id];
+    const player = state.players[playerId];
     if (!player) return;
-    if (state.boardState.currentPlayer.id !== socket.id) return;
+    if (state.boardState.currentPlayer.id !== playerId) return;
     if (!state.turnInfo.canBuyProp) return;
     if (state.boardState.winner || turnIsBlocked(state)) return;
-    beginAuction(io, room, player.currentTile, socket.id);
+    beginAuction(io, room, player.currentTile, playerId);
   });
 
   // Place a bid in the running auction (any player who can afford it, regardless
   // of whose turn it is).
   socket.on('place bid', (amount) => {
-    const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId) return;
     const { state } = room;
     const { auction } = state.boardState;
-    const player = state.players[socket.id];
+    const player = state.players[playerId];
     if (!auction || !player) return;
-    if (!auction.active.includes(socket.id)) return;
+    if (!auction.active.includes(playerId)) return;
     if (!Number.isFinite(amount)) return;
     // Normalise to a whole number first, then validate — otherwise a fractional
     // bid like `highestBid + 0.5` passes the check but floors back down to a
@@ -106,7 +110,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     if (bid < minimumBid) return;
     if (bid > player.accountBalance) return;
     auction.highestBid = bid;
-    auction.highestBidder = socket.id;
+    auction.highestBidder = playerId;
     auction.highestBidderName = player.name;
     // A fresh bid re-opens the floor: everyone who had declined can react again.
     auction.passed = [];
@@ -124,16 +128,17 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
   // current top bidder has declined since the last bid — a new bid clears these,
   // so declining never locks you out of reacting to a later lowball bid.
   socket.on('pass bid', () => {
-    const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId) return;
     const { state } = room;
     const { auction } = state.boardState;
-    const player = state.players[socket.id];
+    const player = state.players[playerId];
     if (!auction || !player) return;
-    if (!auction.active.includes(socket.id)) return;
+    if (!auction.active.includes(playerId)) return;
     // The current top bidder can't decline their own leading bid.
-    if (auction.highestBidder === socket.id) return;
-    if (!auction.passed.includes(socket.id)) auction.passed.push(socket.id);
+    if (auction.highestBidder === playerId) return;
+    if (!auction.passed.includes(playerId)) auction.passed.push(playerId);
     sendToLog(state, `${playerLog(player)} declined to bid on ${propertyLog(tileState[auction.tileID])}.`);
     // Everyone who could still act (everyone but the top bidder) has declined.
     const stillToAct = auction.active.filter(

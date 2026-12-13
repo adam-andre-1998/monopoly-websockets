@@ -6,29 +6,31 @@ import {
 } from '../game';
 import { sellGroupBuildings } from '../game/property';
 import { continueDebtResolution, turnIsBlocked } from '../game/debt';
-import { getRoom } from '../rooms';
+import { getActionRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { publishResolution } from './auction';
 
 export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void {
   const liquidate = (tileId: number, action: typeof sellHouse, forDebt = false): void => {
-    const room = getRoom(socket.data.roomId);
-    if (!room || !Number.isInteger(tileId)) return;
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId || !Number.isInteger(tileId)) return;
     const { state } = room;
     if (state.boardState.winner) return;
-    if (forDebt ? state.boardState.pendingDebt?.debtorId !== socket.id : turnIsBlocked(state)) return;
-    action(state, socket.id, tileId);
+    if (forDebt ? state.boardState.pendingDebt?.debtorId !== playerId : turnIsBlocked(state)) return;
+    action(state, playerId, tileId);
     continueDebtResolution(state);
     publishResolution(io, room);
   };
 
   // Build a house/hotel on a monopolised property (owner only).
   socket.on('build house', (tileID) => {
-    const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId) return;
     const { state } = room;
     if (state.boardState.winner || turnIsBlocked(state) || !Number.isInteger(tileID)) return;
-    buildHouse(state, socket.id, tileID);
+    buildHouse(state, playerId, tileID);
     io.to(room.id).emit('update', state);
   });
 
@@ -46,11 +48,12 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
 
   // Lift a mortgage (owner only).
   socket.on('unmortgage property', (tileID) => {
-    const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    const playerId = socket.data.playerId;
+    const room = getActionRoom(socket.data);
+    if (!room || !playerId) return;
     const { state } = room;
     if (state.boardState.winner || turnIsBlocked(state) || !Number.isInteger(tileID)) return;
-    unmortgageProperty(state, socket.id, tileID);
+    unmortgageProperty(state, playerId, tileID);
     io.to(room.id).emit('update', state);
   });
 }

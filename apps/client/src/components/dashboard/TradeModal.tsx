@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { tileState } from '@monopoly/shared';
+import { hasBuildingsInPropertyGroup, tileState } from '@monopoly/shared';
 import stateContext from '../../internal';
 import propertyColors from '../propertyColors';
 import { useModalMotion } from './useModalMotion';
@@ -36,13 +36,16 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
     .map(([id]) => Number(id)), [state.boardState.ownedProps, targetPlayerId]);
   const hasOffer = offered.length > 0 || requested.length > 0 || offeredCash > 0 || requestedCash > 0;
   const validCash = !!me && !!target && offeredCash <= me.accountBalance && requestedCash <= target.accountBalance;
+  const hasBuildings = (id: number) => hasBuildingsInPropertyGroup(state.boardState.ownedProps, id);
+  const validProperties = offered.every(id => myProperties.includes(id) && !hasBuildings(id))
+    && requested.every(id => theirProperties.includes(id) && !hasBuildings(id));
 
   const toggle = (values: number[], setValues: (next: number[]) => void, value: number) => {
     setValues(values.includes(value) ? values.filter(item => item !== value) : [...values, value]);
   };
 
   const sendTrade = () => {
-    if (!targetPlayerId || !hasOffer || !validCash) return;
+    if (!targetPlayerId || !hasOffer || !validCash || !validProperties) return;
     socketFunctions.createTradeOffer({
       targetPlayerId,
       offeredPropertyIds: offered,
@@ -60,10 +63,12 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
         : ids.map(id => {
           const prop = state.boardState.ownedProps[id];
           const tile = tileState[id];
+          const blocked = hasBuildings(id);
           return (
             <label key={id} className={`trade-modal__property${selected.includes(id) ? ' trade-modal__property--selected' : ''}`}>
               <input
                 type="checkbox"
+                disabled={blocked && !selected.includes(id)}
                 checked={selected.includes(id)}
                 onChange={() => toggle(selected, setSelected, id)}
               />
@@ -74,6 +79,7 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
               <span>{tile.streetName}</span>
               {prop.houses > 0 ? <small>{prop.houses === 5 ? 'Hotel' : `${prop.houses} ${prop.houses === 1 ? 'house' : 'houses'}`}</small> : null}
               {prop.mortgaged ? <small>Mortgaged</small> : null}
+              {blocked ? <small>Sell all buildings in this color group to trade</small> : null}
             </label>
           );
         })}
@@ -136,7 +142,7 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
                 <button
                   type="button"
                   className="modal__button--yes"
-                  disabled={!hasOffer || !validCash}
+                  disabled={!hasOffer || !validCash || !validProperties}
                   onClick={sendTrade}
                 >
                   Send Trade

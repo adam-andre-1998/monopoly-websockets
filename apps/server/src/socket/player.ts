@@ -1,37 +1,45 @@
-import { sanitizeName, sendToLog, playerLog, nextTurn } from '../game';
-import {
-  getOrCreateRoom,
-  getRoom,
-  deleteRoom,
-  normalizeRoomId,
-  returnJailFreeCardToDeck,
-} from '../rooms';
+import { escapeHtml, sanitizeName, sendToLog, playerLog } from '../game';
+import { getOrCreateRoom, getRoom, deleteRoom, isRoomPaused, normalizeRoomId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
-import { endAuction, publishResolution } from './auction';
-import { continueDebtResolution } from '../game/debt';
+import { publishResolution } from './auction';
 
 export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
-  // A player joins a room. This is the only handler that runs before the socket
-  // has a room; every other handler resolves the room from `socket.data.roomId`.
   socket.on('new player', (rawName, rawRoomId) => {
-    const { id } = socket;
-    const roomId = normalizeRoomId(rawRoomId);
-    // `join` may return a promise; we don't need to await it before continuing.
-    void socket.join(roomId);
-    socket.data.roomId = roomId;
-    const room = getOrCreateRoom(roomId);
-    const { state } = room;
-
-    // Ignore duplicate registrations from the same socket (e.g. a resend).
-    if (state.players[id]) {
-      io.to(roomId).emit('update', state);
+    const { playerId: joinedId, roomId: joinedRoom } = socket.data;
+    if (joinedId) {
+      const room = getRoom(joinedRoom);
+      if (room) {
+        socket.emit('seat joined', joinedId);
+        socket.emit('update', room.state);
+      }
       return;
     }
 
-    const newName = sanitizeName(rawName) || 'Player';
-    if (!state.boardState.gameStarted) {
-      state.players[id] = {
-        name: newName,
+    const name = sanitizeName(rawName);
+    if (!name) {
+      socket.emit('join rejected', 'Enter a player name.');
+      return;
+    }
+    const roomId = normalizeRoomId(rawRoomId);
+    const room = getOrCreateRoom(roomId);
+    const { state } = room;
+    const sameName = ([, player]: [string, { name: string }]) => player.name.toLowerCase() === name.toLowerCase();
+    const existing = Object.entries(state.players).find(sameName)
+      ?? Object.entries(state.boardState.finishedPlayers).find(sameName);
+
+    if (existing && room.connections.has(existing[0])) {
+      socket.emit('join rejected', 'That name is already connected in this room.');
+      return;
+    }
+    if (!existing && state.boardState.gameStarted) {
+      socket.emit('join rejected', 'This game has started. Enter your original name to rejoin.');
+      return;
+    }
+
+    const playerId = existing?.[0] ?? socket.id;
+    if (!existing) {
+      state.players[playerId] = {
+        name,
         currentTile: 0,
         color: room.colors.pop() ?? 'grey',
         accountBalance: 1500,
@@ -40,81 +48,56 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
         getOutOfJailCards: 0,
         getOutOfJailCardDecks: [],
       };
-      sendToLog(state, `${playerLog(state.players[id])} joined the game.`);
-      state.boardState.players = Object.keys(state.players);
-    } else {
-      sendToLog(state, `${newName}, the game has already started; you can't join.`);
+      state.boardState.players.push(playerId);
+      sendToLog(state, `${playerLog(state.players[playerId])} joined the game.`);
+    } else if (state.players[playerId]) {
+      delete state.players[playerId].disconnected;
+      sendToLog(state, `${playerLog(existing[1])} rejoined the game.`);
     }
-    io.to(roomId).emit('update', state);
+
+    room.connections.set(playerId, socket.id);
+    socket.data.playerId = playerId;
+    socket.data.roomId = roomId;
+    void socket.join(roomId);
+    socket.emit('seat joined', playerId);
+    publishResolution(io, room);
   });
 
-  // A player disconnects.
   socket.on('disconnect', () => {
     const room = getRoom(socket.data.roomId);
-    if (!room) return;
-    const { state } = room;
-    if (state.players[socket.id]) {
-      const departedPlayer = state.players[socket.id];
-      const { boardState } = state;
-      if (boardState.currentPlayer.id === socket.id) {
-        if (boardState.auction && !boardState.auction.fromBankruptcy) {
-          // The auction will advance from the previous seat when it ends.
-          const index = boardState.players.indexOf(socket.id);
-          const previous = (index + boardState.players.length - 1) % boardState.players.length;
-          boardState.currentPlayer = { id: boardState.players[previous], hasMoved: true, doublesCount: 0 };
-        } else {
-          nextTurn(state);
-        }
-      }
-      for (const deck of departedPlayer.getOutOfJailCardDecks ?? []) returnJailFreeCardToDeck(room, deck);
-      room.colors.push(state.players[socket.id].color);
-      sendToLog(state, `${playerLog(departedPlayer)} left the game.`);
-      delete state.players[socket.id];
-      for (let i = 0; i < 40; i++) {
-        if (state.boardState.ownedProps[i] && state.boardState.ownedProps[i].id === socket.id) {
-          const buildings = state.boardState.ownedProps[i].houses;
-          if (buildings === 5) state.boardState.hotelsAvailable += 1;
-          else state.boardState.housesAvailable += buildings;
-          delete state.boardState.ownedProps[i];
-        }
-      }
-    }
-    for (const [offerId, offer] of room.pendingTrades) {
-      if (offer.fromPlayerId === socket.id || offer.toPlayerId === socket.id) {
-        room.pendingTrades.delete(offerId);
-      }
-    }
-    state.boardState.players = Object.keys(state.players);
+    const { playerId } = socket.data;
+    if (!room || !playerId || room.connections.get(playerId) !== socket.id) return;
+    room.connections.delete(playerId);
 
-    // Drop the room entirely once no players remain.
-    if (state.boardState.players.length === 0) {
+    const { state } = room;
+    const player = state.players[playerId];
+    if (player) {
+      player.disconnected = true;
+      sendToLog(state, `${playerLog(player)} disconnected.`);
+    }
+
+    for (const [offerId, offer] of room.pendingTrades) {
+      if (offer.fromPlayerId !== playerId && offer.toPlayerId !== playerId) continue;
+      room.pendingTrades.delete(offerId);
+      const otherId = offer.fromPlayerId === playerId ? offer.toPlayerId : offer.fromPlayerId;
+      const otherSocket = room.connections.get(otherId);
+      const name = offer.fromPlayerId === playerId ? offer.fromPlayerName : offer.toPlayerName;
+      if (otherSocket) io.sockets.sockets.get(otherSocket)?.emit('trade offer cancelled', offerId, name);
+      sendToLog(state, `The trade between ${escapeHtml(offer.fromPlayerName)} and ${escapeHtml(offer.toPlayerName)} was canceled because ${escapeHtml(name)} disconnected.`);
+    }
+
+    if (isRoomPaused(room)) {
+      if (room.auctionTimer) clearInterval(room.auctionTimer);
+      if (room.cardTimer) clearTimeout(room.cardTimer);
+      room.auctionTimer = undefined;
+      room.cardTimer = undefined;
+    }
+    if (room.connections.size === 0 && (!state.boardState.gameStarted || state.boardState.winner)) {
       if (room.auctionTimer) clearInterval(room.auctionTimer);
       if (room.cardTimer) clearTimeout(room.cardTimer);
       deleteRoom(room.id);
       return;
     }
-
-    // Remove the departed player from any running auction; end it if it collapses.
-    const { auction } = state.boardState;
-    if (auction) {
-      auction.active = auction.active.filter((activeId) => activeId !== socket.id);
-      auction.passed = auction.passed.filter((passedId) => passedId !== socket.id);
-      if (auction.highestBidder === socket.id) {
-        // The leader left: drop their bid and re-open the floor.
-        auction.highestBidder = null;
-        auction.highestBidderName = null;
-        auction.highestBid = 0;
-        auction.passed = [];
-      }
-      const stillToAct = auction.active.filter(
-        (id) => id !== auction.highestBidder && !auction.passed.includes(id),
-      );
-      if (stillToAct.length === 0) {
-        endAuction(io, room);
-        return;
-      }
-    }
-    continueDebtResolution(state);
     publishResolution(io, room);
   });
 }

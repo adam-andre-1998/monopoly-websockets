@@ -1,4 +1,4 @@
-import { tileState, colorGroups, mortgageAmount, unmortgageAmount, type GameState } from '@monopoly/shared';
+import { tileState, colorGroups, hasBuildingsInPropertyGroup, mortgageAmount, unmortgageAmount, type GameState } from '@monopoly/shared';
 import { playerLog, propertyLog, sendToLog } from './text';
 
 // True when `ownerId` owns every tile in a colour group (a monopoly).
@@ -112,25 +112,21 @@ export const mortgageProperty = (state: GameState, playerId: string, tileID: num
   const tile = tileState[tileID];
   const player = state.players[playerId];
   if (!player || !owned || owned.id !== playerId) return;
-  if (owned.mortgaged || owned.houses > 0) return;
+  if (owned.mortgaged || hasBuildingsInPropertyGroup(state.boardState.ownedProps, tileID)) return;
   const value = mortgageAmount(tile.price ?? 0);
   if (value <= 0) return;
-  const group = colorGroups[tile.color ?? ''] ?? [];
-  if (group.some((groupTile) => {
-    const deed = state.boardState.ownedProps[groupTile];
-    return deed?.id === playerId && deed.houses > 0;
-  })) return;
   owned.mortgaged = true;
   player.accountBalance += value;
   sendToLog(state, `${playerLog(player)} mortgaged ${propertyLog(tile)} for $${value}.`);
 };
 
-// Lift a mortgage for half the price plus 10% interest.
+// The owner can lift a mortgage on their turn for 60% of the printed price.
 export const unmortgageProperty = (state: GameState, playerId: string, tileID: number): void => {
   const owned = state.boardState.ownedProps[tileID];
   const tile = tileState[tileID];
   const player = state.players[playerId];
   if (!player || !owned || owned.id !== playerId) return;
+  if (state.boardState.currentPlayer.id !== playerId) return;
   if (!owned.mortgaged) return;
   const cost = unmortgageAmount(tile.price ?? 0);
   if (player.accountBalance < cost) {

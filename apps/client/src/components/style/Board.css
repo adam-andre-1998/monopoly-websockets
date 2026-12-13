@@ -537,19 +537,13 @@
 
 
 .tile__mortgaged {
-  position: absolute;
-  top: 0.3vmin;
-  right: 0.3vmin;
-  z-index: 3;
-  width: 1.6vmin;
-  height: 1.6vmin;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #b0b0b0;
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.18em 0.4em;
+  background: #75352a;
   color: #fff;
-  font-size: 1.1vmin;
+  font-size: clamp(0.5rem, 1.05vmin, 0.75rem);
   font-weight: 700;
-  border-radius: 0.2vmin;
-  pointer-events: none;
+  line-height: 1.2;
+  border-radius: 0.25em;
 }
