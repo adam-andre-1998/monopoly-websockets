@@ -76,7 +76,10 @@ export default function Dice() {
   // The server owns the dice now: rolling, movement and tile resolution all
   // happen server-side, so the client only asks to roll on its turn.
   const isMyTurn = state.boardState.currentPlayer.id === playerId;
-  const canRoll = isMyTurn && !state.boardState.currentPlayer.hasMoved && tokensSettled;
+  const utilityRentPending = state.turnInfo.utilityRentPending === true;
+  const canRoll = isMyTurn
+    && (!state.boardState.currentPlayer.hasMoved || utilityRentPending)
+    && tokensSettled;
 
   const dice = state.boardState.diceValue;
   const first = dice.dice1;
@@ -105,8 +108,7 @@ export default function Dice() {
               disabled={!canRoll}
               onClick={() => socketFunctions.rollDice()}
             >
-              {' '}
-              Roll Dice
+              {utilityRentPending ? 'Roll for Utility Rent' : 'Roll Dice'}
             </button>
             <div className="dice__cubes">
               <DieCube value={first} spins={spins} reduced={reduced} />
@@ -116,7 +118,7 @@ export default function Dice() {
               {'Result: '}
               {first + second}
               <br />
-              {first > 0 && first === second ? <span className="dice__result" role="img" aria-label="emoji">🤩DOUBLE🤩</span> : ''}
+              {!utilityRentPending && first > 0 && first === second ? <span className="dice__result" role="img" aria-label="emoji">🤩DOUBLE🤩</span> : ''}
             </h2>
           </section>
         )

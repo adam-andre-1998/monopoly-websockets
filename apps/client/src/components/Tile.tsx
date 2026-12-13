@@ -98,7 +98,7 @@ function Tile({ initState, id, position }: TileProps) {
               <div className="tile__wrapper">
                 <p className="tile__street-name">{initState.streetName}</p>
                 <PlayerTokens tileId={id} />
-                <p className="tile__price">{`$${initState.price}M`}</p>
+                <p className="tile__price">{`$${initState.price}`}</p>
               </div>
             </>
           )
@@ -106,7 +106,7 @@ function Tile({ initState, id, position }: TileProps) {
             <div className="tile__special--wrapper">
               <p className="tile__special-name">{initState.streetName}</p>
               <PlayerTokens tileId={id} />
-              <p className="tile__special--price">{initState.price ? `$${initState.price}M` : ''}</p>
+              <p className="tile__special--price">{initState.price ? `$${initState.price}` : ''}</p>
             </div>
           )}
       </article>

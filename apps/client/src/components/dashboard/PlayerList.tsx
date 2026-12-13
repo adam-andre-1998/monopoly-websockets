@@ -18,7 +18,7 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
           <ul className="player-list">
             {Object.keys(state.players).map((player) => {
               const {
-                name, color, accountBalance, isJail, getOutOfJailCards,
+                name, color, accountBalance, isJail, jailRounds, getOutOfJailCards,
               } = state.players[player];
               const isCurrent = activePlayerId === player;
               return (
@@ -34,7 +34,11 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
                     <span className="player-card__name">
                       {name}
                       {isJail
-                        ? <span className="player-card__tag" title="Currently in jail">🔒</span>
+                        ? (
+                          <span className="player-card__jail-pill" title="Jail roll attempts">
+                            {`${['1st', '2nd', '3rd'][Math.min(jailRounds, 2)]} Roll`}
+                          </span>
+                        )
                         : null}
                       {getOutOfJailCards > 0
                         ? (

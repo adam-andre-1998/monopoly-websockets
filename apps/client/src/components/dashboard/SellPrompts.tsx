@@ -59,7 +59,7 @@ export default function SellPrompts() {
                   }}
                   className="open-market__sell-toast__form"
                 >
-                  <label htmlFor="open-sale-price"> Input in millions. (e.g. 200 = $200M)</label>
+                  <label htmlFor="open-sale-price"> Price (e.g. $200)</label>
                   <div className="open-market__sell-toast__input--container">
                     <input
                       id="open-sale-price"
@@ -110,7 +110,7 @@ export default function SellPrompts() {
                   }}
                   className="open-market__sell-toast__form"
                 >
-                  <label htmlFor="private-offer-price">Input in millions. e.g. 200 = $200M</label>
+                  <label htmlFor="private-offer-price">Price (e.g. $200)</label>
                   <div className="open-market__sell-toast__input--container">
                     <input
                       id="private-offer-price"

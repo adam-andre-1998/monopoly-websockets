@@ -46,12 +46,12 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const canUnmortgage = isMortgaged && myBalance >= unmortgageCost;
 
   const buildTitle = (() => {
-    if (canBuild) return `Build a house ($${houseCost}M)`;
+    if (canBuild) return `Build a house ($${houseCost})`;
     if (!ownsGroup) return 'Own the whole colour group to build';
     if (groupHasMortgage || isMortgaged) return 'Unmortgage the group first';
     if (houses >= 5) return 'Already has a hotel';
     if (houses !== minGroupHouses) return 'Build evenly across the group first';
-    return `Can't afford a house ($${houseCost}M)`;
+    return `Can't afford a house ($${houseCost})`;
   })();
   const sellHouseTitle = (() => {
     if (canSellHouse) return 'Sell a house';
@@ -59,13 +59,13 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
     return 'Sell from the most-built property first';
   })();
   const mortgageTitle = (() => {
-    if (canMortgage) return `Mortgage for $${mortgageValue}M`;
+    if (canMortgage) return `Mortgage for $${mortgageValue}`;
     if (houses > 0) return 'Sell all houses in the group first';
     return 'Already mortgaged';
   })();
   const unmortgageTitle = canUnmortgage
-    ? `Unmortgage for $${unmortgageCost}M`
-    : `Unmortgage costs $${unmortgageCost}M — can't afford`;
+    ? `Unmortgage for $${unmortgageCost}`
+    : `Unmortgage costs $${unmortgageCost} — can't afford`;
 
   useEffect(() => {
     if (Object.prototype.hasOwnProperty.call(state.boardState.ownedProps, id)) {

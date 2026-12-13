@@ -384,3 +384,16 @@ align-items: center;
   font-size: 1.4vmin;
   vertical-align: middle;
 }
+
+.player-card__jail-pill {
+  display: inline-block;
+  margin-left: 0.6vmin;
+  padding: 0.15vmin 0.65vmin;
+  border-radius: 999px;
+  background: #8a5a00;
+  color: #fff;
+  font-size: 1.05vmin;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: middle;
+}

@@ -34,7 +34,6 @@ const MarketPlace = () => {
               <p key={item}>
                 $
                 {openMarket[Number(item)].price}
-                M
               </p>
             ))
             : null}

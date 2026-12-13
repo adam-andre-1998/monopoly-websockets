@@ -1,8 +1,8 @@
 import { useContext } from 'react';
 import stateContext from '../../internal';
 
-// Shown to the current player while they're in jail on their own turn: pay bail
-// or spend a Get Out Of Jail Free card (they can still roll for a double too).
+// Shown to the current player while they're in jail on their own turn: pay bail,
+// spend a Get Out Of Jail Free card, or roll for doubles using the dice control.
 export default function JailPanel() {
   const { state, socketFunctions, playerId } = useContext(stateContext);
   const myPlayer = typeof playerId === 'string' ? state.players[playerId] : undefined;
@@ -16,7 +16,7 @@ export default function JailPanel() {
   return (
     <section className="jail-panel">
       <h3 className="jail-panel__title">You're in jail!</h3>
-      <p className="jail-panel__hint">Roll a double to escape, or:</p>
+      <p className="jail-panel__hint">Roll doubles to escape, or pay $50 and roll immediately.</p>
       <div className="jail-panel__actions">
         <button
           className="button__purchase--yes"
@@ -24,7 +24,7 @@ export default function JailPanel() {
           disabled={myPlayer.accountBalance < 50}
           onClick={() => socketFunctions.payBail()}
         >
-          Pay $50M bail
+          Pay $50
         </button>
         {myPlayer.getOutOfJailCards > 0
           ? (

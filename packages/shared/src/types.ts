@@ -97,6 +97,8 @@ export interface CurrentPlayer {
 
 export interface TurnInfo {
   canBuyProp?: boolean;
+  // The current player must roll again to determine rent on an owned utility.
+  utilityRentPending?: boolean;
 }
 
 // A live auction for a property the current player declined to buy. Any active

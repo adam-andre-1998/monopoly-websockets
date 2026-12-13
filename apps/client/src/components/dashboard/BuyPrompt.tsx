@@ -26,7 +26,7 @@ export default function BuyPrompt({ tokenArrived }: { tokenArrived: boolean }) {
               {myPlayer && tileNames[myPlayer.currentTile]
                 ? (
                   <h3 className="open-market__sell-toast__title">
-                    {`Buy ${tileNames[myPlayer.currentTile].streetName} for $${tileNames[myPlayer.currentTile].price}M?`}
+                    {`Buy ${tileNames[myPlayer.currentTile].streetName} for $${tileNames[myPlayer.currentTile].price}?`}
                   </h3>
                 )
                 : <h3 className="open-market__sell-toast__title">Buy this property?</h3>}

@@ -80,7 +80,7 @@ export const applyCard = (state: GameState, playerId: string, card: GameCard): v
 // Resolve whatever tile a player has just landed on: pay rent, draw a card, go to
 // jail, pay tax, or offer to buy an unowned property. Advances the turn itself for
 // every outcome except an unowned buyable tile (which waits for buy / end turn).
-export const resolveTile = (state: GameState, playerId: string, diceResult: number): void => {
+export const resolveTile = (state: GameState, playerId: string, _diceResult: number): void => {
   const player = state.players[playerId];
   if (!player) return;
   const { currentTile } = player;
@@ -100,7 +100,7 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
         }
         player.accountBalance -= rentDue;
         state.players[currentTileOwner].accountBalance += rentDue;
-        sendToLog(state, `${playerName} have paid rent $${rentDue}M to ${state.players[currentTileOwner].name}`);
+        sendToLog(state, `${playerName} have paid rent $${rentDue} to ${state.players[currentTileOwner].name}`);
       });
       break;
     case 'expense':
@@ -129,9 +129,9 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
         player.accountBalance -= priceToPay;
         state.players[ownerId].accountBalance += priceToPay;
         if (ownedRailroads > 1) {
-          sendToLog(state, `${playerName} have paid rent $${priceToPay}M for ${ownedRailroads} owned railroads to ${state.players[ownerId].name}`);
+          sendToLog(state, `${playerName} have paid rent $${priceToPay} for ${ownedRailroads} owned railroads to ${state.players[ownerId].name}`);
         } else {
-          sendToLog(state, `${playerName} have paid rent $${priceToPay}M to ${state.players[ownerId].name}`);
+          sendToLog(state, `${playerName} have paid rent $${priceToPay} to ${state.players[ownerId].name}`);
         }
       });
       break;
@@ -146,25 +146,21 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
       sendToLog(state, `${playerName}, don't worry! You're just visiting.`);
       nextTurn(state);
       break;
-    case 'company':
-      checkOwned(state, playerId, currentTile, () => {
-        const ownerId = state.boardState.ownedProps[currentTile].id;
-        if (state.boardState.ownedProps[currentTile].mortgaged) {
-          sendToLog(state, `${playerName} landed on ${tile.streetName} (mortgaged) — no rent due.`);
-          return;
-        }
-        const ownsBothUtilities = Boolean(
-          state.boardState.ownedProps[12]
-          && state.boardState.ownedProps[28]
-          && state.boardState.ownedProps[12].id === ownerId
-          && state.boardState.ownedProps[28].id === ownerId,
-        );
-        const priceToPay = ownsBothUtilities ? diceResult * 10 : diceResult * 4;
-        player.accountBalance -= priceToPay;
-        state.players[ownerId].accountBalance += priceToPay;
-        sendToLog(state, `${playerName} have paid rent $${priceToPay}M to ${state.players[ownerId].name}`);
-      });
+    case 'company': {
+      const owned = state.boardState.ownedProps[currentTile];
+      if (!owned) {
+        state.turnInfo.canBuyProp = true;
+      } else if (owned.id === playerId) {
+        nextTurn(state);
+      } else if (owned.mortgaged) {
+        sendToLog(state, `${playerName} landed on ${tile.streetName} (mortgaged) — no rent due.`);
+        nextTurn(state);
+      } else {
+        state.turnInfo.utilityRentPending = true;
+        sendToLog(state, `${playerName} landed on ${tile.streetName}. Roll again to determine rent.`);
+      }
       break;
+    }
     case 'chance':
     case 'chest': {
       const deck = tile.tileType === 'chance' ? chanceCards : chestCards;
@@ -179,8 +175,8 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
   }
 };
 
-// Resolve a roll made from jail: escape on a double or after waiting two rounds,
-// otherwise stay put. Either way the turn passes on.
+// Resolve a roll made from jail. Doubles free the player; on the third attempt,
+// a failed roll requires $50 bail. Escaping players move and resolve their tile.
 export const handleJailRoll = (state: GameState, playerId: string, dice: DiceValue): void => {
   const player = state.players[playerId];
   if (!player) return;
@@ -188,19 +184,25 @@ export const handleJailRoll = (state: GameState, playerId: string, dice: DiceVal
   const diceResult = dice.dice1 + dice.dice2;
   state.boardState.diceValue = dice;
 
-  if (jailRounds === 2) {
+  const rolledDoubles = dice.dice1 === dice.dice2;
+  const thirdAttempt = jailRounds >= 2;
+
+  if (rolledDoubles || thirdAttempt) {
+    if (thirdAttempt && !rolledDoubles) {
+      player.accountBalance -= 50;
+      sendToLog(state, `${name} paid $50 bail after failing to roll doubles on the third attempt.`);
+    }
+    state.boardState.currentPlayer.hasMoved = true;
     player.currentTile = currentTile + diceResult;
     player.isJail = false;
     player.jailRounds = 0;
-    sendToLog(state, `${name} waited patiently and got out of jail.`);
-  } else if (dice.dice1 === dice.dice2) {
-    player.currentTile = currentTile + diceResult;
-    player.isJail = false;
-    player.jailRounds = 0;
-    sendToLog(state, `${name} got lucky and escaped jail!`);
+    sendToLog(state, rolledDoubles
+      ? `${name} rolled doubles and escaped jail!`
+      : `${name} left jail after the third roll.`);
+    resolveTile(state, playerId, diceResult);
   } else {
     player.jailRounds += 1;
     sendToLog(state, `${name} has to stay in jail.`);
+    nextTurn(state);
   }
-  nextTurn(state);
 };

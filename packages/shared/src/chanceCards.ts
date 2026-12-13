@@ -5,7 +5,7 @@ import type { GameCard } from './types';
 // 24 = Illinois Avenue, 39 = Boardwalk.
 const chanceCards: GameCard[] = [
   {
-    message: 'Advance to GO and collect $200M.',
+    message: 'Advance to GO and collect $200.',
     moveToTile: 0,
     reward: 200,
   },
@@ -26,31 +26,31 @@ const chanceCards: GameCard[] = [
     moveBy: -3,
   },
   {
-    message: 'Go directly to jail. Do not pass GO, do not collect $200M.',
+    message: 'Go directly to jail. Do not pass GO, do not collect $200.',
     goToJail: true,
   },
   {
-    message: 'Make general repairs on all your property. Pay $75M.',
+    message: 'Make general repairs on all your property. Pay $75.',
     penalty: 75,
   },
   {
-    message: 'Speeding fine. Pay $15M.',
+    message: 'Speeding fine. Pay $15.',
     penalty: 15,
   },
   {
-    message: 'You have been elected chairman of the board. Pay each player $50M.',
+    message: 'You have been elected chairman of the board. Pay each player $50.',
     payEachPlayer: 50,
   },
   {
-    message: 'Your building loan matures. Collect $150M.',
+    message: 'Your building loan matures. Collect $150.',
     reward: 150,
   },
   {
-    message: 'The bank pays you a dividend of $50M.',
+    message: 'The bank pays you a dividend of $50.',
     reward: 50,
   },
   {
-    message: 'Pay a poor tax of $15M.',
+    message: 'Pay a poor tax of $15.',
     penalty: 15,
   },
   {

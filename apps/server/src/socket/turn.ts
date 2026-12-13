@@ -30,14 +30,35 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const { state } = room;
     const { id } = socket;
     const player = state.players[id];
-    // Authority guards: game running, sender's turn, and not already rolled.
+    // Authority guards: game running and sender's turn. A utility rent roll is
+    // the one case where a player may roll again after moving this turn.
     if (!player) return;
     if (!state.boardState.gameStarted) return;
     if (state.boardState.currentPlayer.id !== id) return;
-    if (state.boardState.currentPlayer.hasMoved) return;
+    const utilityRentPending = state.turnInfo.utilityRentPending === true;
+    if (state.boardState.currentPlayer.hasMoved && !utilityRentPending) return;
 
     const dice = rollDice();
     const diceResult = dice.dice1 + dice.dice2;
+
+    if (utilityRentPending) {
+      const utility = state.boardState.ownedProps[player.currentTile];
+      const owner = utility ? state.players[utility.id] : undefined;
+      state.boardState.diceValue = dice;
+      state.turnInfo.utilityRentPending = false;
+      if (utility && owner && !utility.mortgaged) {
+        const ownsBothUtilities = [12, 28].every(
+          tileId => state.boardState.ownedProps[tileId]?.id === utility.id,
+        );
+        const rent = diceResult * (ownsBothUtilities ? 10 : 4);
+        player.accountBalance -= rent;
+        owner.accountBalance += rent;
+        sendToLog(state, `${player.name} rolled ${diceResult} for utility rent and paid $${rent} to ${owner.name}.`);
+      }
+      nextTurn(state);
+      io.to(room.id).emit('update', state);
+      return;
+    }
 
     if (player.isJail) {
       handleJailRoll(state, id, dice);
