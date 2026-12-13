@@ -12,7 +12,7 @@ import WinnerBanner from './dashboard/WinnerBanner';
 import CardAnnouncement from './dashboard/CardAnnouncement';
 
 export default function Dashboard() {
-  const { state, playerId, socketFunctions } = useContext(stateContext);
+  const { state, playerId } = useContext(stateContext);
   const displayPositions = useContext(displayPositionsContext);
 
   // The buy prompt is driven by authoritative server state, which updates the
@@ -45,8 +45,8 @@ export default function Dashboard() {
         <article className="center__dashboard--img" aria-hidden="true" />
         <aside className="center__building-bank" aria-label={`Bank supply: ${state.boardState.housesAvailable} houses and ${state.boardState.hotelsAvailable} hotels available`}>
           <span className="center__building-bank-title">Bank supply</span>
-          <span className="center__building-bank-item"><span aria-hidden="true">🏠</span> {state.boardState.housesAvailable} houses</span>
-          <span className="center__building-bank-item"><span aria-hidden="true">🏨</span> {state.boardState.hotelsAvailable} hotels</span>
+          <span className="center__building-bank-item"><span className="building-icon building-icon--house" aria-hidden="true" /> {state.boardState.housesAvailable} houses</span>
+          <span className="center__building-bank-item"><span className="building-icon building-icon--hotel" aria-hidden="true" /> {state.boardState.hotelsAvailable} hotels</span>
         </aside>
         <PlayerList activePlayerId={activePlayerId} onTrade={setTradeTargetId} />
 
@@ -58,13 +58,6 @@ export default function Dashboard() {
           <AuctionPanel />
           <WinnerBanner />
           <CardAnnouncement />
-          {state.loaded && !state.boardState.gameStarted
-            ? (
-              <button className="button__start-game" type="button" onClick={() => socketFunctions.startGame()}>
-                Start game
-              </button>
-            )
-            : null}
         </section>
       </section>
     </section>

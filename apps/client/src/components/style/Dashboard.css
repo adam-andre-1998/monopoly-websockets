@@ -17,12 +17,12 @@
 .center__building-bank {
   position: absolute;
   z-index: 8;
-  top: -10%;
+  top: 1%;
   left: 50%;
   display: flex;
   align-items: center;
   gap: 1.2vmin;
-  transform: translateX(-50%);
+  transform: none;
   padding: 0.7vmin 1.2vmin;
   border: 1px solid rgba(30, 70, 35, 0.32);
   border-radius: 1vmin;
@@ -263,6 +263,20 @@
 .button__start-game {
   border: 1px solid grey;
   background: rgb(255, 255, 255, 0.5);
+}
+
+.button__start-game--board-corner {
+  position: absolute;
+  z-index: 60;
+  top: 9.2%;
+  left: 9.2%;
+  width: auto;
+  margin: 0;
+  padding: 0.4vmin 0.75vmin;
+  border-radius: 0.6vmin;
+  background: rgba(255, 255, 255, 0.94);
+  font-size: 1.2vmin;
+  white-space: nowrap;
 }
 
 .center__dashboard__button__purchase {

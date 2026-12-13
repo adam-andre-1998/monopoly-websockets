@@ -1,4 +1,5 @@
 .Board {
+  position: relative;
   display: grid;
   grid-template-columns: 1.5fr repeat(9, 1.5fr) 1.5fr;
   grid-template-rows: 1.5fr repeat(9, 1.5fr) 1.5fr;
@@ -486,6 +487,54 @@
   background: #c62828;
   border-color: #7a1414;
 }
+
+/* Compact CSS building illustrations used in the bank and property cards. */
+.building-icon {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: clamp(10px, 1.55vmin, 18px);
+  height: clamp(8px, 1.05vmin, 13px);
+  margin-top: 0.45vmin;
+  border: 1px solid #173b1c;
+  border-radius: 1px;
+  background: linear-gradient(110deg, #43a047 0%, #278333 62%, #1e6428 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+.building-icon--house::before {
+  position: absolute;
+  top: -60%;
+  left: 50%;
+  width: 100%;
+  height: 70%;
+  transform: translateX(-50%);
+  border: 1px solid #123f19;
+  background: linear-gradient(120deg, #55b65c, #23712d);
+  clip-path: polygon(50% 0, 100% 78%, 91% 100%, 9% 100%, 0 78%);
+  content: '';
+}
+
+.building-icon--hotel {
+  border-color: #721515;
+  border-radius: 1px 1px 0 0;
+  background: linear-gradient(100deg, #e34a40, #bd2424 70%, #8e1717);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+.building-icon--hotel::before {
+  position: absolute;
+  top: -32%;
+  left: 12%;
+  width: 76%;
+  height: 32%;
+  border: 1px solid #721515;
+  border-bottom: 0;
+  border-radius: 2px 2px 0 0;
+  background: #a91e1e;
+  content: '';
+}
+
 
 .tile__mortgaged {
   position: absolute;

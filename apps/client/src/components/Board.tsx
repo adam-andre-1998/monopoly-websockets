@@ -28,7 +28,7 @@ const reducer = (state: BackCard[], action: CardFlipAction): BackCard[] => {
 
 function Board() {
   const [cardsBack, dispatch] = useReducer(reducer, backOfCards);
-  const { state } = useContext(stateContext);
+  const { state, socketFunctions } = useContext(stateContext);
 
   // Authoritative tile per player, from the server. The stepper walks the shown
   // positions toward these one tile at a time.
@@ -91,6 +91,17 @@ function Board() {
               <Log />
               <Dashboard />
             </section>
+            {state.loaded && !state.boardState.gameStarted
+              ? (
+                <button
+                  className="button__start-game button__start-game--board-corner"
+                  type="button"
+                  onClick={() => socketFunctions.startGame()}
+                >
+                  Start game
+                </button>
+              )
+              : null}
         </section>
       </displayPositionsContext.Provider>
     </cardFlipContext.Provider>

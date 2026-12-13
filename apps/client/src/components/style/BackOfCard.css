@@ -76,12 +76,6 @@
   font-weight: 700;
 }
 
-.tile-back__monopoly-rent {
-  margin: 0 0 0.25vmin;
-  font-size: 0.9vmin;
-  font-weight: 700;
-}
-
 .tile-back__price {
   margin-right: 0.5vmin;
 }
@@ -163,6 +157,10 @@
 }
 
 .tile-back__houses {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55vmin;
   margin: 0.25vmin 0;
   font-size: 1.1vmin;
   text-align: center;

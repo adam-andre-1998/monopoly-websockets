@@ -93,11 +93,8 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
           <p className="tile-back__price">{backOfCard.price ? `Price: $${backOfCard.price}` : ''}</p>
           <p className="tile-back__rent">{backOfCard.rent ? `Rent: $${backOfCard.rent}` : ''}</p>
         </section>
-        {isStreet && group?.length
-          ? <p className="tile-back__monopoly-rent">Complete set, unimproved: ${((tile.rent ?? 0) * 2)} rent</p>
-          : null}
         {backOfCard.houseCost
-          ? <p className="tile-back__building-cost">House: ${backOfCard.houseCost} · Hotel: ${backOfCard.houseCost} (trade in 4 houses)</p>
+          ? <p className="tile-back__building-cost">House / Hotel: ${backOfCard.houseCost}</p>
           : null}
         <p className="tile-back__line" />
         <section className="tile-back__details--wrapper">
@@ -126,7 +123,11 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
         {owned && owned.houses > 0
           ? (
             <p className="tile-back__houses">
-              {owned.houses === 5 ? '🏨 Hotel' : `🏠 ${owned.houses} house${owned.houses > 1 ? 's' : ''}`}
+              <span
+                className={`building-icon building-icon--${owned.houses === 5 ? 'hotel' : 'house'}`}
+                aria-hidden="true"
+              />
+              {owned.houses === 5 ? 'Hotel' : `${owned.houses} house${owned.houses > 1 ? 's' : ''}`}
             </p>
           )
           : null}
