@@ -1,5 +1,5 @@
-import { getActionRoom, isRoomPaused, type Room } from '../rooms';
-import type { AppServer, AppSocket } from './types';
+import { isRoomPaused, type Room } from '../rooms';
+import type { AppServer } from './types';
 
 const CARD_DISPLAY_MS = 7000;
 
@@ -15,16 +15,3 @@ export const scheduleCardDismissal = (io: AppServer, room: Room): void => {
     scheduleCardDismissal(io, room);
   }, CARD_DISPLAY_MS);
 };
-
-export function registerCardHandlers(io: AppServer, socket: AppSocket): void {
-  socket.on('dismiss drawn card', (cardId) => {
-    const room = getActionRoom(socket.data);
-    if (!room || room.state.boardState.drawnCards[0]?.id !== cardId) return;
-    if (room.state.boardState.currentPlayer.id !== socket.data.playerId) return;
-    if (room.cardTimer) clearTimeout(room.cardTimer);
-    room.cardTimer = undefined;
-    room.state.boardState.drawnCards.shift();
-    io.to(room.id).emit('update', room.state);
-    scheduleCardDismissal(io, room);
-  });
-}

@@ -105,7 +105,7 @@ export const applyCard = (
     player.currentTile = ((player.currentTile + card.moveBy) % 40 + 40) % 40;
   }
 
-  sendToLog(state, `${playerLog(player)} ${card.message}`);
+  sendToLog(state, `${playerLog(player)} drew ${deckName === 'chance' ? 'Chance' : 'Community Chest'}: ${card.message}`);
 
   const crossedGo = !card.goToJail
     && ((typeof card.moveToTile === 'number' && card.moveToTile < startTile)

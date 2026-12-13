@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { tileState } from '@monopoly/shared';
 import stateContext from '../../internal';
 import { useModalMotion } from './useModalMotion';
 import { formatMoney } from './format';
@@ -10,16 +11,24 @@ export default function AuctionPanel() {
   const { state, socketFunctions, playerId } = useContext(stateContext);
   const { backdropMotion, modalMotion } = useModalMotion();
   const [bidInput, setBidInput] = useState(0);
+  const [tileInput, setTileInput] = useState<number>();
 
   const { auction } = state.boardState;
   const bidder = typeof playerId === 'string' ? state.players[playerId] : undefined;
   const eligible = typeof playerId === 'string' && auction?.active.includes(playerId);
+  const building = auction?.building;
+  const targets = building && typeof playerId === 'string' ? building.eligibleTiles[playerId] ?? [] : [];
+  const buildingTile = tileInput !== undefined && targets.includes(tileInput) ? tileInput : targets[0];
+  const awaitingBid = !!building && building.requestedBy === playerId && auction?.highestBid === 0;
+  const leadingTile = building?.highestBidTile !== undefined ? tileState[building.highestBidTile] : undefined;
   const minimumBid = auction
     ? auction.highestBid > 0
       ? auction.highestBid + 10
       : Math.ceil(auction.price / 2)
     : 0;
   const canBid = !!bidder
+    && !awaitingBid
+    && (!building || buildingTile !== undefined)
     && bidInput >= minimumBid
     && bidInput <= bidder.accountBalance;
 
@@ -30,25 +39,38 @@ export default function AuctionPanel() {
           <motion.div key="auction-modal" className="modal__overlay" {...backdropMotion}>
             <motion.div className="modal__card modal__card--offers" {...modalMotion}>
               <h3 className="modal__section-title">
-                {`Auction: ${auction.tileName}`}
+                {building ? `Last ${building.kind}` : `Auction: ${auction.tileName}`}
               </h3>
-              <p>{`List price: ${formatMoney(auction.price)}`}</p>
+              <p>{building
+                ? `Requested for ${auction.tileName} at ${formatMoney(auction.price)}`
+                : `List price: ${formatMoney(auction.price)}`}</p>
               <p>{`Minimum bid: ${formatMoney(minimumBid)}`}</p>
               <p>
                 {auction.highestBidder
-                  ? `Highest bid: ${formatMoney(auction.highestBid)} by ${auction.highestBidderName}`
+                  ? `Highest bid: ${formatMoney(auction.highestBid)} by ${auction.highestBidderName}${leadingTile ? ` for ${leadingTile.streetName}` : ''}`
                   : 'No bids yet'}
               </p>
               <p>{`Closes in: ${auction.timer}s`}</p>
-              {bidder && eligible
+              {awaitingBid
+                ? <p>If nobody bids, you’ll buy it for {formatMoney(auction.price)}.</p>
+                : bidder && eligible
                 ? (
                   <>
                     <p>{`Your balance: ${formatMoney(bidder.accountBalance)}`}</p>
+                    {building && (
+                      <label>
+                        Build on{' '}
+                        <select value={buildingTile} onChange={e => setTileInput(Number(e.target.value))}>
+                          {targets.map(id => <option key={id} value={id}>{tileState[id].streetName}</option>)}
+                        </select>
+                      </label>
+                    )}
                     <form
                       className="modal__actions"
                       onSubmit={e => {
                         e.preventDefault();
-                        socketFunctions.placeBid(bidInput);
+                        if (!canBid) return;
+                        socketFunctions.placeBid(bidInput, buildingTile);
                         setBidInput(0);
                       }}
                     >

@@ -70,19 +70,19 @@ const bankrupt = (state: GameState, debt: Debt, resolution: DebtResolution): voi
     delete board.ownedProps[id];
   }
   const tileIds = assets.map(({ id }) => id);
-  if (debt.creditorId) {
-    if (tileIds.length && state.players[debt.creditorId]?.completedFirstLap) {
+  if (board.players.length > 2) {
+    if (!debt.creditorId) {
+      resolution.bankDeeds.push(...tileIds);
+    } else if (tileIds.length && state.players[debt.creditorId]?.completedFirstLap) {
       board.bankruptcyOffer = { creditorId: debt.creditorId, tileIds };
     }
-  } else {
-    resolution.bankDeeds.push(...tileIds);
   }
 
   const cards = debtor.getOutOfJailCardDecks ?? [];
   if (cards.length) returnedCards.set(state, [...(returnedCards.get(state) ?? []), ...cards]);
   sendToLog(state, `${playerLog(debtor)} went bankrupt owing $${debt.amount - partial} for ${debt.reason}.`);
   board.finishedPlayers[debt.debtorId] = {
-    name: debtor.name, color: debtor.color, completedFirstLap: debtor.completedFirstLap,
+    name: debtor.name, color: debtor.color, completedFirstLap: debtor.completedFirstLap, place: board.players.length,
   };
   if (board.currentPlayer.id === debt.debtorId) nextTurn(state);
   delete state.players[debt.debtorId];
@@ -128,6 +128,11 @@ export const continueDebtResolution = (state: GameState): void => {
     delete board.pendingDebt;
     resolution.debts.shift();
     bankrupt(state, debt, resolution);
+    if (board.players.length === 1) {
+      resolutions.delete(state);
+      checkWinner(state);
+      return;
+    }
     if (board.bankruptcyOffer) return;
   }
 

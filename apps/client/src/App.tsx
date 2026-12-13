@@ -21,7 +21,6 @@ const socketFunctions: SocketFunctions = {
   createTradeOffer: (offer) => socket.emit('create trade offer', offer),
   acceptTradeOffer: (offerId) => socket.emit('accept trade offer', offerId),
   declineTradeOffer: (offerId) => socket.emit('decline trade offer', offerId),
-  dismissDrawnCard: (cardId) => socket.emit('dismiss drawn card', cardId),
   startGame: () => socket.emit('start game', ''),
   rollForOrder: (round) => socket.emit('roll for order', round),
   buildHouse: (tileID) => socket.emit('build house', tileID),
@@ -31,7 +30,7 @@ const socketFunctions: SocketFunctions = {
   payBail: () => socket.emit('pay bail'),
   useJailCard: () => socket.emit('use jail card'),
   declineProperty: () => socket.emit('decline property'),
-  placeBid: (amount) => socket.emit('place bid', amount),
+  placeBid: (amount, buildingTile) => socket.emit('place bid', amount, buildingTile),
   passBid: () => socket.emit('pass bid'),
 };
 

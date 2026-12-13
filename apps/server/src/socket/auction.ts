@@ -1,10 +1,6 @@
-import { tileState } from '@monopoly/shared';
 import {
   finalizeAuction,
   startAuction,
-  sendToLog,
-  playerLog,
-  propertyLog,
 } from '../game';
 import type { Room } from '../rooms';
 import { getActionRoom, isRoomPaused, returnJailFreeCardToDeck } from '../rooms';
@@ -14,12 +10,14 @@ import {
 import { scheduleCardDismissal } from './cards';
 import type { AppServer, AppSocket } from './types';
 
+const stopAuctionTimer = (room: Room): void => {
+  if (room.auctionTimer) clearInterval(room.auctionTimer);
+  room.auctionTimer = undefined;
+};
+
 // Finalise the current auction, clear its countdown, and broadcast the result.
 export const endAuction = (io: AppServer, room: Room): void => {
-  if (room.auctionTimer) {
-    clearInterval(room.auctionTimer);
-    room.auctionTimer = undefined;
-  }
+  stopAuctionTimer(room);
   finalizeAuction(room.state);
   continueDebtResolution(room.state);
   publishResolution(io, room);
@@ -44,8 +42,7 @@ const startAuctionTimer = (io: AppServer, room: Room): void => {
   room.auctionTimer = setInterval(() => {
     const { auction } = room.state.boardState;
     if (!auction) {
-      if (room.auctionTimer) clearInterval(room.auctionTimer);
-      room.auctionTimer = undefined;
+      stopAuctionTimer(room);
       return;
     }
     auction.timer -= 1;
@@ -90,7 +87,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
 
   // Place a bid in the running auction (any player who can afford it, regardless
   // of whose turn it is).
-  socket.on('place bid', (amount) => {
+  socket.on('place bid', (amount, buildingTile) => {
     const playerId = socket.data.playerId;
     const room = getActionRoom(socket.data);
     if (!room || !playerId) return;
@@ -109,14 +106,21 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
       : Math.ceil(auction.price / 2);
     if (bid < minimumBid) return;
     if (bid > player.accountBalance) return;
+    if (auction.building) {
+      if (auction.highestBid === 0 && auction.building.requestedBy === playerId) return;
+      if (buildingTile === undefined || !auction.building.eligibleTiles[playerId]?.includes(buildingTile)) return;
+      auction.building.highestBidTile = buildingTile;
+    }
     auction.highestBid = bid;
     auction.highestBidder = playerId;
     auction.highestBidderName = player.name;
     // A fresh bid re-opens the floor: everyone who had declined can react again.
     auction.passed = [];
-    // Keep the auction open a little longer after a fresh bid.
-    if (auction.timer < 15) auction.timer = 15;
-    sendToLog(state, `${playerLog(player)} bid $${auction.highestBid} for ${propertyLog(tileState[auction.tileID])}.`);
+    if (auction.timer < 10) {
+      auction.timer = 10;
+      stopAuctionTimer(room);
+      startAuctionTimer(io, room);
+    }
     if (auction.fromBankruptcy && auction.active.length === 1) {
       endAuction(io, room);
       return;
@@ -136,13 +140,14 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     const player = state.players[playerId];
     if (!auction || !player) return;
     if (!auction.active.includes(playerId)) return;
+    const requesterWaiting = auction.highestBid === 0 ? auction.building?.requestedBy : undefined;
+    if (playerId === requesterWaiting) return;
     // The current top bidder can't decline their own leading bid.
     if (auction.highestBidder === playerId) return;
     if (!auction.passed.includes(playerId)) auction.passed.push(playerId);
-    sendToLog(state, `${playerLog(player)} declined to bid on ${propertyLog(tileState[auction.tileID])}.`);
     // Everyone who could still act (everyone but the top bidder) has declined.
     const stillToAct = auction.active.filter(
-      (id) => id !== auction.highestBidder && !auction.passed.includes(id),
+      (id) => id !== auction.highestBidder && id !== requesterWaiting && !auction.passed.includes(id),
     );
     if (stillToAct.length === 0) {
       endAuction(io, room);

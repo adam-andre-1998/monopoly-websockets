@@ -71,6 +71,7 @@ export interface Player {
 }
 
 export interface FinishedPlayer {
+  place?: number;
   completedFirstLap?: boolean;
   name: string;
   color: string;
@@ -119,6 +120,12 @@ export interface TurnInfo {
 // player can bid; the highest bidder when it ends buys the tile.
 export interface Auction {
   fromBankruptcy?: boolean;
+  building?: {
+    kind: 'house' | 'hotel';
+    requestedBy: string;
+    eligibleTiles: Record<string, number[]>;
+    highestBidTile?: number;
+  };
   tileID: number;
   tileName: string;
   // The player who declined to buy cannot bid. Automatic auctions have no initiator.

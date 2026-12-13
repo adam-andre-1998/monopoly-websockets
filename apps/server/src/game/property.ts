@@ -20,9 +20,9 @@ export const streetRent = (state: GameState, tileIndex: number): number => {
   return base;
 };
 
-// Build one house (or a hotel at level 5) on a monopolised street, respecting the
-// even-building rule and available funds.
-export const buildHouse = (state: GameState, playerId: string, tileID: number): void => {
+export const getBuildingPlan = (
+  state: GameState, playerId: string, tileID: number,
+): { kind: 'house' | 'hotel'; price: number } | undefined => {
   const owned = state.boardState.ownedProps[tileID];
   const tile = tileState[tileID];
   const player = state.players[playerId];
@@ -39,18 +39,33 @@ export const buildHouse = (state: GameState, playerId: string, tileID: number): 
   // Even building: only add to a tile currently at the group's minimum.
   const minHouses = Math.min(...group.map((t) => state.boardState.ownedProps[t]?.houses ?? 0));
   if (owned.houses !== minHouses) return;
-  if (player.accountBalance < tile.houseCost) {
+  return { kind: buildingHotel ? 'hotel' : 'house', price: tile.houseCost };
+};
+
+// Add one building, paying the list price or a winning auction bid.
+export const buildHouse = (state: GameState, playerId: string, tileID: number, auctionPrice?: number): void => {
+  const plan = getBuildingPlan(state, playerId, tileID);
+  if (!plan) return;
+  const owned = state.boardState.ownedProps[tileID];
+  const tile = tileState[tileID];
+  const player = state.players[playerId];
+  const price = auctionPrice ?? plan.price;
+  if (player.accountBalance < price) {
     sendToLog(state, `${playerLog(player)} can't afford to build on ${propertyLog(tile)}.`);
     return;
   }
-  player.accountBalance -= tile.houseCost;
-  if (buildingHotel) {
+  player.accountBalance -= price;
+  if (plan.kind === 'hotel') {
     owned.houses = 5;
     state.boardState.hotelsAvailable -= 1;
     state.boardState.housesAvailable += 4;
   } else {
     owned.houses += 1;
     state.boardState.housesAvailable -= 1;
+  }
+  if (auctionPrice !== undefined) {
+    sendToLog(state, `${playerLog(player)} won the last ${plan.kind} for $${price} and built it on ${propertyLog(tile)}.`);
+    return;
   }
   const label = owned.houses === 5 ? 'a hotel' : `house #${owned.houses}`;
   sendToLog(state, `${playerLog(player)} built ${label} on ${propertyLog(tile)}.`);

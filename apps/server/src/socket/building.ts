@@ -6,6 +6,7 @@ import {
   unmortgageProperty,
 } from '../game';
 import { sellGroupBuildings } from '../game/property';
+import { startBuildingAuction } from '../game/auction';
 import { continueDebtResolution } from '../game/debt';
 import { getActionRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
@@ -34,8 +35,8 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     if (!room || !playerId) return;
     const { state } = room;
     if (!canTakeBoardTurn(state.boardState, playerId) || !Number.isInteger(tileID)) return;
-    buildHouse(state, playerId, tileID);
-    io.to(room.id).emit('update', state);
+    if (!startBuildingAuction(state, playerId, tileID)) buildHouse(state, playerId, tileID);
+    publishResolution(io, room);
   });
 
   // Sell a house/hotel back to the bank (owner only).

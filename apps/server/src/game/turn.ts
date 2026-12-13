@@ -10,7 +10,7 @@ export const checkWinner = (state: GameState): void => {
   const someoneEliminated = Object.keys(state.boardState.finishedPlayers).length > 0;
   if (remaining.length === 1 && someoneEliminated) {
     const [id] = remaining;
-    state.boardState.winner = { name: state.players[id].name, color: state.players[id].color };
+    state.boardState.winner = { name: state.players[id].name, color: state.players[id].color, place: 1 };
     sendToLog(state, `<span class="bankrupt-message">${playerLog(state.players[id])} wins the game!</span>`);
   }
 };

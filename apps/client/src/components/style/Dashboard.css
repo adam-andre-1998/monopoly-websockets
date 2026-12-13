@@ -424,6 +424,19 @@
   z-index: 1250;
 }
 
+.winner-overlay.modal__overlay {
+  z-index: 1280;
+}
+
+.winner-standings {
+  margin-top: 1rem;
+}
+
+.winner-standings > :first-child {
+  background: #d8edda;
+  border-radius: 0.35rem;
+}
+
 .opening-roll__results {
   display: grid;
   gap: 0.25rem;

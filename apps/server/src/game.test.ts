@@ -20,6 +20,7 @@ import {
 } from './game';
 import { chooseBankruptcyDeed, continueDebtResolution } from './game/debt';
 import { beginOpeningRoll, rollForTurnOrder } from './game/openingRoll';
+import { startBuildingAuction } from './game/auction';
 
 // ---- Test fixtures ----
 //
@@ -685,10 +686,11 @@ describe('debt and bankruptcy', () => {
     expect(state.boardState.bankruptcyOffer).toBeUndefined();
   });
 
-  it('auctions deeds after bankruptcy to the board before declaring a winner', () => {
+  it('auctions deeds after bankruptcy to the board while two or more players remain', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 0, currentTile: 4 });
     addPlayer(state, 'p2', { accountBalance: 1500 });
+    addPlayer(state, 'p3', { accountBalance: 1500 });
     own(state, 1, 'p1');
     resolveTile(state, 'p1', 0);
     expect(state.players.p1).toBeUndefined();
@@ -698,7 +700,24 @@ describe('debt and bankruptcy', () => {
     expect(state.boardState.winner).toBeNull();
     finalizeAuction(state);
     continueDebtResolution(state);
-    expect(state.boardState.winner?.name).toBe('Player');
+    expect(state.boardState.winner).toBeNull();
+    expect(state.boardState.finishedPlayers.p1.place).toBe(3);
+  });
+
+  it('skips deed decisions when the last opponent goes bankrupt and records each place', () => {
+    const state = makeState();
+    addPlayer(state, 'p1', { name: 'First out', accountBalance: 0, currentTile: 4 });
+    addPlayer(state, 'p2', { name: 'Runner-up', accountBalance: 0, currentTile: 39 });
+    addPlayer(state, 'p3', { name: 'Winner' });
+    own(state, 1, 'p2', { mortgaged: true });
+    own(state, 39, 'p3');
+    resolveTile(state, 'p1', 0);
+    resolveTile(state, 'p2', 0);
+    expect(state.boardState.bankruptcyOffer).toBeUndefined();
+    expect(state.boardState.auction).toBeNull();
+    expect(state.boardState.finishedPlayers.p1.place).toBe(3);
+    expect(state.boardState.finishedPlayers.p2.place).toBe(2);
+    expect(state.boardState.winner).toMatchObject({ name: 'Winner', place: 1 });
   });
 
   it('does not declare a winner while nobody has been eliminated', () => {
@@ -706,6 +725,54 @@ describe('debt and bankruptcy', () => {
     addPlayer(state, 'p1', { accountBalance: 1500 });
     checkWinner(state);
     expect(state.boardState.winner).toBeNull();
+  });
+});
+
+describe('last building auctions', () => {
+  it('offers the last house to eligible rivals using the requester’s build price', () => {
+    const state = makeState();
+    addPlayer(state, 'p1');
+    addPlayer(state, 'p2');
+    addPlayer(state, 'p3');
+    own(state, 37, 'p1');
+    own(state, 39, 'p1');
+    own(state, 1, 'p2');
+    own(state, 3, 'p2');
+    own(state, 16, 'p3');
+    state.boardState.housesAvailable = 1;
+    expect(startBuildingAuction(state, 'p1', 39)).toBe(true);
+    const auction = state.boardState.auction!;
+    expect(auction.price / 2).toBe(100);
+    expect(auction.building?.eligibleTiles).toEqual({ p1: [39], p2: [1, 3] });
+    auction.highestBidder = 'p2';
+    auction.highestBid = 100;
+    auction.building!.highestBidTile = 3;
+    finalizeAuction(state);
+    expect(state.boardState.ownedProps[3]).toMatchObject({ id: 'p2', houses: 1 });
+    expect(state.boardState.ownedProps[39]).toMatchObject({ id: 'p1', houses: 0 });
+    expect(state.players.p2.accountBalance).toBe(1400);
+    expect(state.boardState.housesAvailable).toBe(0);
+    expect(state.boardState.currentPlayer.id).toBe('p1');
+  });
+
+  it('requires four houses across the group and sells an uncontested hotel at list price', () => {
+    const state = makeState();
+    addPlayer(state, 'p1');
+    addPlayer(state, 'p2');
+    own(state, 37, 'p1', { houses: 4 });
+    own(state, 39, 'p1', { houses: 4 });
+    own(state, 1, 'p2', { houses: 4 });
+    own(state, 3, 'p2', { houses: 3 });
+    state.boardState.hotelsAvailable = 1;
+    state.boardState.housesAvailable = 12;
+    expect(startBuildingAuction(state, 'p1', 39)).toBe(false);
+    state.boardState.ownedProps[3].houses = 4;
+    expect(startBuildingAuction(state, 'p1', 39)).toBe(true);
+    finalizeAuction(state);
+    expect(state.players.p1.accountBalance).toBe(1300);
+    expect(state.boardState.ownedProps[39].houses).toBe(5);
+    expect(state.boardState.hotelsAvailable).toBe(0);
+    expect(state.boardState.housesAvailable).toBe(16);
   });
 });
 

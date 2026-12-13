@@ -17,7 +17,6 @@ export interface SocketFunctions {
   createTradeOffer: (offer: TradeOfferRequest) => void;
   acceptTradeOffer: (offerId: string) => void;
   declineTradeOffer: (offerId: string) => void;
-  dismissDrawnCard: (cardId: number) => void;
   startGame: () => void;
   rollForOrder: (round: number) => void;
   buildHouse: (tileID: number) => void;
@@ -27,7 +26,7 @@ export interface SocketFunctions {
   payBail: () => void;
   useJailCard: () => void;
   declineProperty: () => void;
-  placeBid: (amount: number) => void;
+  placeBid: (amount: number, buildingTile?: number) => void;
   passBid: () => void;
 }
 

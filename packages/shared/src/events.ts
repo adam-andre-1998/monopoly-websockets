@@ -30,7 +30,6 @@ export interface ClientToServerEvents {
   'create trade offer': (offer: TradeOfferRequest) => void;
   'accept trade offer': (offerId: string) => void;
   'decline trade offer': (offerId: string) => void;
-  'dismiss drawn card': (cardId: number) => void;
   // Building / mortgaging (property owner only).
   'build house': (tileID: number) => void;
   'sell house': (tileID: number) => void;
@@ -45,7 +44,7 @@ export interface ClientToServerEvents {
   // The current player declined to buy the tile they landed on — auction it.
   'decline property': () => void;
   // Auction participation (any active player).
-  'place bid': (amount: number) => void;
+  'place bid': (amount: number, buildingTile?: number) => void;
   'pass bid': () => void;
 }
 

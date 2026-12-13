@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { hasBuildingsInPropertyGroup, tileState, type GameState, type TradeOffer, type TradeOfferRequest } from '@monopoly/shared';
-import { playerLog, sendToLog } from '../game';
+import { playerLog, propertyLog, sendToLog } from '../game';
 import { getActionRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { turnIsBlocked } from '../game/debt';
 
 const validCash = (amount: number): boolean => Number.isSafeInteger(amount) && amount >= 0;
+const tradeItems = (cash: number, deeds: number[]): string => [
+  ...(cash > 0 ? [`$${cash}`] : []),
+  ...deeds.map(id => propertyLog(tileState[id])),
+].join(', ');
 const canTradeProperty = (state: GameState, playerId: string, tileId: number): boolean =>
   Number.isInteger(tileId) && !!tileState[tileId]
   && state.boardState.ownedProps[tileId]?.id === playerId
@@ -105,7 +109,15 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
       state.boardState.ownedProps[tileId].color = proposer.color;
     });
     room.pendingTrades.delete(offerId);
-    sendToLog(state, `${playerLog(recipient)} accepted ${playerLog(proposer)}'s trade offer.`);
+    const offered = tradeItems(offer.offeredCash, offer.offeredPropertyIds);
+    const requested = tradeItems(offer.requestedCash, offer.requestedPropertyIds);
+    if (offered && requested) {
+      sendToLog(state, `${playerLog(proposer)} traded ${offered} to ${playerLog(recipient)} for ${requested}.`);
+    } else if (offered) {
+      sendToLog(state, `${playerLog(proposer)} gave ${offered} to ${playerLog(recipient)} in a trade.`);
+    } else {
+      sendToLog(state, `${playerLog(recipient)} gave ${requested} to ${playerLog(proposer)} in a trade.`);
+    }
     io.sockets.sockets.get(room.connections.get(offer.fromPlayerId) ?? '')?.emit('trade offer result', {
       offerId, accepted: true, responderName: recipient.name,
     });
