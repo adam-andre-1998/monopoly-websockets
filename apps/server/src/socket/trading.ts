@@ -3,6 +3,7 @@ import { tileState, type TradeOffer, type TradeOfferRequest } from '@monopoly/sh
 import { playerLog, sendToLog } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import { turnIsBlocked } from '../game/debt';
 
 const validCash = (amount: number): boolean => Number.isSafeInteger(amount) && amount >= 0;
 
@@ -11,6 +12,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const room = getRoom(socket.data.roomId);
     if (!room || !request || typeof request !== 'object') return;
     const { state } = room;
+    if (state.boardState.winner || turnIsBlocked(state)) return;
     const proposer = state.players[socket.id];
     const target = state.players[request.targetPlayerId];
     if (!proposer || !target || request.targetPlayerId === socket.id) return;
@@ -67,6 +69,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const offer = room?.pendingTrades.get(offerId);
     if (!room || !offer || offer.toPlayerId !== socket.id) return;
     const { state } = room;
+    if (state.boardState.winner || turnIsBlocked(state)) return;
     const proposer = state.players[offer.fromPlayerId];
     const recipient = state.players[offer.toPlayerId];
     if (!proposer || !recipient) {

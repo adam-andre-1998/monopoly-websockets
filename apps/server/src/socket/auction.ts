@@ -1,6 +1,5 @@
 import { tileState } from '@monopoly/shared';
 import {
-  checkBalance,
   finalizeAuction,
   startAuction,
   sendToLog,
@@ -8,7 +7,11 @@ import {
   propertyLog,
 } from '../game';
 import type { Room } from '../rooms';
-import { getRoom } from '../rooms';
+import { getRoom, returnJailFreeCardToDeck } from '../rooms';
+import {
+  chooseBankruptcyDeed, continueDebtResolution, declineBankruptcyDeeds, takeReturnedCards, turnIsBlocked,
+} from '../game/debt';
+import { scheduleCardDismissal } from './cards';
 import type { AppServer, AppSocket } from './types';
 
 // Finalise the current auction, clear its countdown, and broadcast the result.
@@ -18,15 +21,26 @@ export const endAuction = (io: AppServer, room: Room): void => {
     room.auctionTimer = undefined;
   }
   finalizeAuction(room.state);
-  checkBalance(room.state, false);
-  io.to(room.id).emit('update', room.state);
+  continueDebtResolution(room.state);
+  publishResolution(io, room);
 };
 
 // Start an auction for `tileID` and run a one-second countdown that broadcasts
 // each tick and finalises the sale when it reaches zero.
 export const beginAuction = (io: AppServer, room: Room, tileID: number, initiatorId: string): void => {
   startAuction(room.state, tileID, initiatorId);
+  publishResolution(io, room);
+};
+
+export const publishResolution = (io: AppServer, room: Room): void => {
+  for (const deck of takeReturnedCards(room.state)) returnJailFreeCardToDeck(room, deck);
+  startAuctionTimer(io, room);
   io.to(room.id).emit('update', room.state);
+  scheduleCardDismissal(io, room);
+};
+
+const startAuctionTimer = (io: AppServer, room: Room): void => {
+  if (!room.state.boardState.auction || room.auctionTimer) return;
   room.auctionTimer = setInterval(() => {
     const { auction } = room.state.boardState;
     if (!auction) {
@@ -44,6 +58,20 @@ export const beginAuction = (io: AppServer, room: Room, tileID: number, initiato
 };
 
 export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void {
+  socket.on('bankruptcy deed', (tileId, choice) => {
+    const room = getRoom(socket.data.roomId);
+    if (!room || room.state.boardState.bankruptcyOffer?.creditorId !== socket.id) return;
+    chooseBankruptcyDeed(room.state, socket.id, tileId, choice);
+    publishResolution(io, room);
+  });
+
+  socket.on('decline bankruptcy deeds', () => {
+    const room = getRoom(socket.data.roomId);
+    if (!room || room.state.boardState.bankruptcyOffer?.creditorId !== socket.id) return;
+    declineBankruptcyDeeds(room.state, socket.id);
+    publishResolution(io, room);
+  });
+
   // The current player declined to buy the tile they landed on — auction it.
   socket.on('decline property', () => {
     const room = getRoom(socket.data.roomId);
@@ -53,7 +81,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     if (!player) return;
     if (state.boardState.currentPlayer.id !== socket.id) return;
     if (!state.turnInfo.canBuyProp) return;
-    if (state.boardState.auction) return;
+    if (state.boardState.winner || turnIsBlocked(state)) return;
     beginAuction(io, room, player.currentTile, socket.id);
   });
 
@@ -66,7 +94,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     const { auction } = state.boardState;
     const player = state.players[socket.id];
     if (!auction || !player) return;
-    if (auction.initiatorId === socket.id) return;
+    if (!auction.active.includes(socket.id)) return;
     if (!Number.isFinite(amount)) return;
     // Normalise to a whole number first, then validate — otherwise a fractional
     // bid like `highestBid + 0.5` passes the check but floors back down to a
@@ -85,6 +113,10 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     // Keep the auction open a little longer after a fresh bid.
     if (auction.timer < 15) auction.timer = 15;
     sendToLog(state, `${playerLog(player)} bid $${auction.highestBid} for ${propertyLog(tileState[auction.tileID])}.`);
+    if (auction.fromBankruptcy && auction.active.length === 1) {
+      endAuction(io, room);
+      return;
+    }
     io.to(room.id).emit('update', state);
   });
 

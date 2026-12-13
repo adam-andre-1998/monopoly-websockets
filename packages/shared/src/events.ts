@@ -30,6 +30,9 @@ export interface ClientToServerEvents {
   // Building / mortgaging (property owner only).
   'build house': (tileID: number) => void;
   'sell house': (tileID: number) => void;
+  'raise debt cash': (tileID: number, action: 'sell' | 'sell group' | 'mortgage') => void;
+  'bankruptcy deed': (tileID: number, choice: 'mortgaged' | 'unmortgaged' | 'decline') => void;
+  'decline bankruptcy deeds': () => void;
   'mortgage property': (tileID: number) => void;
   'unmortgage property': (tileID: number) => void;
   // Jail actions (current player only, while jailed).

@@ -47,6 +47,13 @@ export interface GameCard {
   payEachPlayer?: number;
   // Grant a "Get out of jail free" card the player can keep and use later.
   getOutOfJailFree?: boolean;
+  // Chance cards that move to the next railroad or utility.
+  moveToNearest?: 'railroad' | 'utility';
+  railroadRentMultiplier?: number;
+  utilityRentMultiplier?: number;
+  // Building repair cards charge these amounts per house and hotel.
+  repairPerHouse?: number;
+  repairPerHotel?: number;
 }
 
 export interface Player {
@@ -58,6 +65,7 @@ export interface Player {
   jailRounds: number;
   // Number of "Get out of jail free" cards the player is holding.
   getOutOfJailCards: number;
+  getOutOfJailCardDecks: Array<'chance' | 'chest'>;
 }
 
 export interface FinishedPlayer {
@@ -93,15 +101,18 @@ export interface TurnInfo {
   canBuyProp?: boolean;
   // The current player must roll again to determine rent on an owned utility.
   utilityRentPending?: boolean;
+  // Optional multiplier on a card-directed utility rent roll.
+  utilityRentMultiplier?: number;
 }
 
-// A live auction for a property the current player declined to buy. Any active
+// A live auction for an unowned property. Any active
 // player can bid; the highest bidder when it ends buys the tile.
 export interface Auction {
+  fromBankruptcy?: boolean;
   tileID: number;
   tileName: string;
-  // The player who declined to buy this property cannot bid in its auction.
-  initiatorId: string;
+  // The player who declined to buy cannot bid. Automatic auctions have no initiator.
+  initiatorId: string | null;
   price: number;
   highestBid: number;
   highestBidder: string | null;
@@ -116,6 +127,16 @@ export interface Auction {
 }
 
 export interface BoardState {
+  pendingDebt?: {
+    debtorId: string;
+    creditorId: string | null;
+    amount: number;
+    reason: string;
+  };
+  bankruptcyOffer?: {
+    creditorId: string;
+    tileIds: number[];
+  };
   gameStarted: boolean;
   players: string[];
   finishedPlayers: Record<string, FinishedPlayer>;
@@ -128,6 +149,8 @@ export interface BoardState {
   // Physical building supply in the bank (standard Monopoly: 32 houses, 12 hotels).
   housesAvailable: number;
   hotelsAvailable: number;
+  chanceCardsRemaining: number;
+  communityChestCardsRemaining: number;
   drawnCards: DrawnCard[];
   nextCardId: number;
   // Set once a single player remains; drives the win screen.

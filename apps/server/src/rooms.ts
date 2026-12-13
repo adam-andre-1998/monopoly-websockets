@@ -1,5 +1,15 @@
-import type { GameState } from '@monopoly/shared';
-import type { TradeOffer } from '@monopoly/shared';
+import {
+  chanceCards,
+  chestCards,
+  type GameCard,
+  type GameState,
+  type TradeOffer,
+} from '@monopoly/shared';
+
+interface CardDeck {
+  drawPile: GameCard[];
+  discardPile: GameCard[];
+}
 
 // One independent game per room. `state` is mutated in place by the game logic
 // and socket handlers; `colors` is that room's pool of player colours (taken
@@ -11,6 +21,8 @@ export interface Room {
   // Interval handle for a running property auction's countdown, if any.
   auctionTimer?: ReturnType<typeof setInterval>;
   pendingTrades: Map<string, TradeOffer>;
+  chanceDeck: CardDeck;
+  chestDeck: CardDeck;
   cardTimer?: ReturnType<typeof setTimeout>;
 }
 
@@ -38,6 +50,8 @@ const freshState = (): GameState => ({
     freeParkingPot: 0,
     housesAvailable: 32,
     hotelsAvailable: 12,
+    chanceCardsRemaining: 16,
+    communityChestCardsRemaining: 16,
     drawnCards: [],
     nextCardId: 1,
     winner: null,
@@ -47,6 +61,41 @@ const freshState = (): GameState => ({
   turnInfo: {},
   loaded: true,
 });
+
+const shuffled = (cards: GameCard[]): GameCard[] => {
+  const result = [...cards];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+};
+
+const freshDeck = (cards: GameCard[]): CardDeck => ({
+  drawPile: shuffled(cards),
+  discardPile: [],
+});
+
+export const drawRoomCard = (room: Room, deckName: 'chance' | 'chest'): GameCard | undefined => {
+  const deck = deckName === 'chance' ? room.chanceDeck : room.chestDeck;
+  if (deck.drawPile.length === 0) {
+    deck.drawPile = shuffled(deck.discardPile);
+    deck.discardPile = [];
+  }
+  const card = deck.drawPile.pop();
+  if (!card) return undefined;
+  if (!card.getOutOfJailFree) deck.discardPile.push(card);
+  if (deckName === 'chance') room.state.boardState.chanceCardsRemaining = deck.drawPile.length;
+  else room.state.boardState.communityChestCardsRemaining = deck.drawPile.length;
+  return card;
+};
+
+export const returnJailFreeCardToDeck = (room: Room, deckName: 'chance' | 'chest'): void => {
+  const deck = deckName === 'chance' ? room.chanceDeck : room.chestDeck;
+  const originalCards = deckName === 'chance' ? chanceCards : chestCards;
+  const card = originalCards.find(candidate => candidate.getOutOfJailFree);
+  if (card) deck.discardPile.push(card);
+};
 
 // Normalise a raw room code to a safe, shareable id; blank falls back to LOBBY.
 export const normalizeRoomId = (raw: unknown): string => {
@@ -61,7 +110,14 @@ export const normalizeRoomId = (raw: unknown): string => {
 export const getOrCreateRoom = (id: string): Room => {
   let room = rooms.get(id);
   if (!room) {
-    room = { id, state: freshState(), colors: freshColors(), pendingTrades: new Map() };
+    room = {
+      id,
+      state: freshState(),
+      colors: freshColors(),
+      pendingTrades: new Map(),
+      chanceDeck: freshDeck(chanceCards),
+      chestDeck: freshDeck(chestCards),
+    };
     rooms.set(id, room);
   }
   return room;

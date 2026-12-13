@@ -14,9 +14,10 @@ import {
   applyCard,
   resolveTile,
   nextTurn,
-  checkBalance,
+  checkWinner,
   finalizeAuction,
 } from './game';
+import { chooseBankruptcyDeed, continueDebtResolution } from './game/debt';
 
 // ---- Test fixtures ----
 //
@@ -32,6 +33,7 @@ const makePlayer = (over: Partial<Player> = {}): Player => ({
   isJail: false,
   jailRounds: 0,
   getOutOfJailCards: 0,
+  getOutOfJailCardDecks: [],
   ...over,
 });
 
@@ -47,6 +49,8 @@ const makeState = (): GameState => ({
     freeParkingPot: 0,
     housesAvailable: 32,
     hotelsAvailable: 12,
+    chanceCardsRemaining: 16,
+    communityChestCardsRemaining: 16,
     drawnCards: [],
     nextCardId: 1,
     winner: null,
@@ -335,9 +339,9 @@ describe('mortgageProperty / unmortgageProperty', () => {
     addPlayer(state, 'p1', { accountBalance: 100 });
     own(state, 1, 'p1', { mortgaged: true });
     unmortgageProperty(state, 'p1', 1);
-    // ceil((60 / 2) * 1.1) = ceil(33) = 33.
+    // Half of $60 plus 10% of $60.
     expect(state.boardState.ownedProps[1].mortgaged).toBe(false);
-    expect(state.players.p1.accountBalance).toBe(67);
+    expect(state.players.p1.accountBalance).toBe(64);
   });
 
   it('will not lift a mortgage the player cannot afford', () => {
@@ -461,15 +465,15 @@ describe('resolveTile', () => {
     expect(state.players.p2.accountBalance).toBe(1050);
   });
 
-  it('charges company rent based on the dice roll', () => {
+  it('waits for a separate utility rent roll', () => {
     const state = makeState();
     addPlayer(state, 'p1', { currentTile: 12, accountBalance: 1000 });
     addPlayer(state, 'p2', { accountBalance: 1000 });
-    // One utility owned: rent is diceResult * 4.
     own(state, 12, 'p2', { color: 'company' });
     resolveTile(state, 'p1', 8);
-    expect(state.players.p1.accountBalance).toBe(968);
-    expect(state.players.p2.accountBalance).toBe(1032);
+    expect(state.turnInfo.utilityRentPending).toBe(true);
+    expect(state.players.p1.accountBalance).toBe(1000);
+    expect(state.players.p2.accountBalance).toBe(1000);
   });
 
   it('charges a tax tile against the bank', () => {
@@ -505,23 +509,78 @@ describe('nextTurn', () => {
   });
 });
 
-describe('checkBalance / winner', () => {
-  it('removes a bankrupt player, releases their property, and declares a winner', () => {
+describe('debt and bankruptcy', () => {
+  it('keeps a player with zero cash and no debt in the game', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 0 });
     addPlayer(state, 'p2', { accountBalance: 1500 });
     own(state, 1, 'p1');
-    checkBalance(state);
+    nextTurn(state);
+    expect(state.players.p1.accountBalance).toBe(0);
+    expect(state.boardState.ownedProps[1].id).toBe('p1');
+    expect(state.boardState.winner).toBeNull();
+  });
+
+  it('waits for the debtor to mortgage a chosen property, then settles rent once', () => {
+    const state = makeState();
+    addPlayer(state, 'p1', { accountBalance: 20, currentTile: 39 });
+    addPlayer(state, 'p2', { accountBalance: 1000 });
+    own(state, 1, 'p1');
+    own(state, 39, 'p2');
+    resolveTile(state, 'p1', 0);
+    expect(state.boardState.pendingDebt?.amount).toBe(50);
+    expect(state.boardState.currentPlayer.id).toBe('p1');
+    expect(state.players.p2.accountBalance).toBe(1000);
+    mortgageProperty(state, 'p1', 1);
+    continueDebtResolution(state);
+    continueDebtResolution(state);
+    expect(state.players.p1.accountBalance).toBe(0);
+    expect(state.players.p2.accountBalance).toBe(1050);
+    expect(state.boardState.currentPlayer.id).toBe('p2');
+    expect(state.boardState.pendingDebt).toBeUndefined();
+  });
+
+  it('lets only the creditor choose between buying a mortgaged deed and lifting it immediately', () => {
+    const state = makeState();
+    addPlayer(state, 'p1', { accountBalance: 4, currentTile: 39 });
+    addPlayer(state, 'p2', { accountBalance: 100 });
+    addPlayer(state, 'p3', { accountBalance: 100 });
+    own(state, 1, 'p1', { mortgaged: true });
+    own(state, 3, 'p1', { mortgaged: true });
+    own(state, 39, 'p2');
+    resolveTile(state, 'p1', 0);
+    expect(state.players.p1).toBeUndefined();
+    expect(state.players.p2.accountBalance).toBe(104);
+    chooseBankruptcyDeed(state, 'p3', 1, 'mortgaged');
+    expect(state.boardState.ownedProps[1]).toBeUndefined();
+    chooseBankruptcyDeed(state, 'p2', 1, 'mortgaged');
+    chooseBankruptcyDeed(state, 'p2', 3, 'unmortgaged');
+    expect(state.boardState.ownedProps[1]).toMatchObject({ id: 'p2', mortgaged: true });
+    expect(state.boardState.ownedProps[3]).toMatchObject({ id: 'p2', mortgaged: false });
+    expect(state.players.p2.accountBalance).toBe(62);
+    expect(state.boardState.bankruptcyOffer).toBeUndefined();
+  });
+
+  it('auctions deeds after bankruptcy to the board before declaring a winner', () => {
+    const state = makeState();
+    addPlayer(state, 'p1', { accountBalance: 0, currentTile: 4 });
+    addPlayer(state, 'p2', { accountBalance: 1500 });
+    own(state, 1, 'p1');
+    resolveTile(state, 'p1', 0);
     expect(state.players.p1).toBeUndefined();
     expect(state.boardState.finishedPlayers.p1).toBeDefined();
     expect(state.boardState.ownedProps[1]).toBeUndefined();
+    expect(state.boardState.auction?.tileID).toBe(1);
+    expect(state.boardState.winner).toBeNull();
+    finalizeAuction(state);
+    continueDebtResolution(state);
     expect(state.boardState.winner?.name).toBe('Player');
   });
 
   it('does not declare a winner while nobody has been eliminated', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 1500 });
-    checkBalance(state);
+    checkWinner(state);
     expect(state.boardState.winner).toBeNull();
   });
 });
@@ -532,6 +591,7 @@ describe('finalizeAuction', () => {
     addPlayer(state, 'p1', { accountBalance: 1000 });
     addPlayer(state, 'p2', { accountBalance: 1000 });
     state.boardState.auction = {
+      initiatorId: null,
       tileID: 1,
       tileName: 'Mediterranean Avenue',
       price: 60,
@@ -552,6 +612,7 @@ describe('finalizeAuction', () => {
     const state = makeState();
     addPlayer(state, 'p1');
     state.boardState.auction = {
+      initiatorId: null,
       tileID: 1,
       tileName: 'Mediterranean Avenue',
       price: 60,

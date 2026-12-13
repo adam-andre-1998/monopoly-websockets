@@ -1,62 +1,24 @@
 import type { GameCard } from './types';
 
-// Chance deck, adapted from the classic Monopoly cards to this board's tile
-// layout. Tile references: 0 = GO, 5 = Reading Railroad, 10 = Jail,
-// 24 = Illinois Avenue, 39 = Boardwalk.
+// Effects used by the current US Monopoly Classic set (2025 G0009 refresh).
+// Messages are concise in-app paraphrases of the physical card instructions.
 const chanceCards: GameCard[] = [
-  {
-    message: 'Advance to GO and collect $200.',
-    moveToTile: 0,
-    reward: 200,
-  },
-  {
-    message: 'Advance to Boardwalk.',
-    moveToTile: 39,
-  },
-  {
-    message: 'Advance to Illinois Avenue.',
-    moveToTile: 24,
-  },
-  {
-    message: 'Take a trip to Reading Railroad.',
-    moveToTile: 5,
-  },
-  {
-    message: 'Go back 3 spaces.',
-    moveBy: -3,
-  },
-  {
-    message: 'Go directly to jail. Do not pass GO, do not collect $200.',
-    goToJail: true,
-  },
-  {
-    message: 'Make general repairs on all your property. Pay $75.',
-    penalty: 75,
-  },
-  {
-    message: 'Speeding fine. Pay $15.',
-    penalty: 15,
-  },
-  {
-    message: 'You have been elected chairman of the board. Pay each player $50.',
-    payEachPlayer: 50,
-  },
-  {
-    message: 'Your building loan matures. Collect $150.',
-    reward: 150,
-  },
-  {
-    message: 'The bank pays you a dividend of $50.',
-    reward: 50,
-  },
-  {
-    message: 'Pay a poor tax of $15.',
-    penalty: 15,
-  },
-  {
-    message: 'Get out of jail free. Keep this card until needed.',
-    getOutOfJailFree: true,
-  },
+  { message: 'Move to Boardwalk.', moveToTile: 39 },
+  { message: 'Move to GO and collect $200.', moveToTile: 0, reward: 200 },
+  { message: 'Move to Illinois Avenue. Collect $200 if you pass GO.', moveToTile: 24 },
+  { message: 'Move to St. Charles Place. Collect $200 if you pass GO.', moveToTile: 11 },
+  { message: 'Move to the next Railroad. Collect $200 if you pass GO; pay twice the usual rent if owned.', moveToNearest: 'railroad', railroadRentMultiplier: 2 },
+  { message: 'Move to the next Railroad. Collect $200 if you pass GO; pay twice the usual rent if owned.', moveToNearest: 'railroad', railroadRentMultiplier: 2 },
+  { message: 'Move to the next Utility. Collect $200 if you pass GO; if owned, roll and pay ten times the roll.', moveToNearest: 'utility', utilityRentMultiplier: 10 },
+  { message: 'Collect a $50 dividend from the Bank.', reward: 50 },
+  { message: 'Keep this Get Out of Jail Free card until you need it.', getOutOfJailFree: true },
+  { message: 'Move back three spaces.', moveBy: -3 },
+  { message: 'Go directly to Jail. Do not pass GO or collect $200.', goToJail: true },
+  { message: 'Pay for repairs: $25 per house and $100 per hotel.', repairPerHouse: 25, repairPerHotel: 100 },
+  { message: 'Pay a $15 speeding fine.', penalty: 15 },
+  { message: 'Travel to Reading Railroad. Collect $200 if you pass GO.', moveToTile: 5 },
+  { message: 'Pay each other player $50.', payEachPlayer: 50 },
+  { message: 'Collect $150 when your building loan matures.', reward: 150 },
 ];
 
 export default chanceCards;

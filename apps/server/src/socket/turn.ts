@@ -10,9 +10,10 @@ import {
   playerLog,
   propertyLog,
 } from '../game';
-import { getRoom } from '../rooms';
+import { drawRoomCard, getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
-import { scheduleCardDismissal } from './cards';
+import { chargeDebts, turnIsBlocked } from '../game/debt';
+import { publishResolution } from './auction';
 
 export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
   // Start the game.
@@ -20,6 +21,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
+    if (state.boardState.gameStarted || !state.players[socket.id]) return;
     state.boardState.gameStarted = true;
     sendToLog(state, 'The game has started. Good luck!');
     nextTurn(state);
@@ -38,6 +40,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     // the one case where a player may roll again after moving this turn.
     if (!player) return;
     if (!state.boardState.gameStarted) return;
+    if (state.boardState.winner || turnIsBlocked(state)) return;
     if (state.boardState.currentPlayer.id !== id) return;
     const utilityRentPending = state.turnInfo.utilityRentPending === true;
     if (state.boardState.currentPlayer.hasMoved && !utilityRentPending) return;
@@ -50,24 +53,27 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
       const owner = utility ? state.players[utility.id] : undefined;
       state.boardState.diceValue = dice;
       state.turnInfo.utilityRentPending = false;
+      const cardMultiplier = state.turnInfo.utilityRentMultiplier;
+      state.turnInfo.utilityRentMultiplier = undefined;
       if (utility && owner && !utility.mortgaged) {
         const ownsBothUtilities = [12, 28].every(
           tileId => state.boardState.ownedProps[tileId]?.id === utility.id,
         );
-        const rent = diceResult * (ownsBothUtilities ? 10 : 4);
-        player.accountBalance -= rent;
-        owner.accountBalance += rent;
-        sendToLog(state, `${playerLog(player)} rolled ${diceResult} for utility rent and paid $${rent} rent to ${playerLog(owner)}.`);
+        const multiplier = cardMultiplier ?? (ownsBothUtilities ? 10 : 4);
+        const rent = diceResult * multiplier;
+        sendToLog(state, `${playerLog(player)} rolled ${diceResult} for utility rent.`);
+        chargeDebts(state, [{ debtorId: id, creditorId: utility.id, amount: rent, reason: 'rent' }],
+          () => finishTurn(state, id));
+      } else {
+        finishTurn(state, id);
       }
-      finishTurn(state, id);
-      io.to(room.id).emit('update', state);
+      publishResolution(io, room);
       return;
     }
 
     if (player.isJail) {
-      handleJailRoll(state, id, dice);
-      io.to(room.id).emit('update', state);
-      scheduleCardDismissal(io, room);
+      handleJailRoll(state, id, dice, deck => drawRoomCard(room, deck));
+      publishResolution(io, room);
       return;
     }
 
@@ -88,9 +94,8 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     state.boardState.currentPlayer.hasMoved = true;
     sendToLog(state, `${playerLog(player)} rolled ${diceResult}.`);
     movePlayer(state, id, diceResult);
-    resolveTile(state, id, diceResult);
-    io.to(room.id).emit('update', state);
-    scheduleCardDismissal(io, room);
+    resolveTile(state, id, diceResult, deck => drawRoomCard(room, deck));
+    publishResolution(io, room);
   });
 
   // Buy the property the player is standing on. Only the current player may buy,
@@ -101,6 +106,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const { state } = room;
     const player = state.players[socket.id];
     if (!player) return;
+    if (state.boardState.winner || turnIsBlocked(state)) return;
     if (state.boardState.currentPlayer.id !== socket.id) return;
     if (!state.turnInfo.canBuyProp) return;
     const { currentTile } = player;

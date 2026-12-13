@@ -2,11 +2,14 @@ import { tileState, type GameState } from '@monopoly/shared';
 import { playerLog, propertyLog, sendToLog } from './text';
 import { finishTurn } from './turn';
 
-// Start an auction for the tile the current player declined to buy.
-export const startAuction = (state: GameState, tileID: number, initiatorId: string): void => {
+// Start an auction, excluding the player who chose to send the deed to auction.
+export const startAuction = (
+  state: GameState, tileID: number, initiatorId: string | null, fromBankruptcy = false,
+): void => {
   const tile = tileState[tileID];
   state.turnInfo.canBuyProp = false;
   state.boardState.auction = {
+    fromBankruptcy,
     tileID,
     tileName: tile.streetName,
     initiatorId,
@@ -21,7 +24,7 @@ export const startAuction = (state: GameState, tileID: number, initiatorId: stri
   sendToLog(state, `Auction started for ${propertyLog(tile)}.`);
 };
 
-// Award the auctioned tile to the highest bidder (if any) and pass the turn on.
+// Award the auctioned tile to the highest bidder (if any).
 export const finalizeAuction = (state: GameState): void => {
   const auction = state.boardState.auction;
   if (!auction) return;
@@ -39,5 +42,5 @@ export const finalizeAuction = (state: GameState): void => {
     sendToLog(state, `No bids for ${propertyLog(tileState[auction.tileID])}; it stays unowned.`);
   }
   state.boardState.auction = null;
-  finishTurn(state, state.boardState.currentPlayer.id);
+  if (!auction.fromBankruptcy) finishTurn(state, state.boardState.currentPlayer.id);
 };

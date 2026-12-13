@@ -1,6 +1,6 @@
 import { useState, useContext, useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { tileState, colorGroups } from '@monopoly/shared';
+import { tileState, colorGroups, mortgageAmount, unmortgageAmount } from '@monopoly/shared';
 import cardFlipContext from '../cardFlipContext';
 import stateContext from '../internal';
 import './style/BackOfCard.css';
@@ -35,8 +35,8 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const houseCost = tile?.houseCost ?? 0;
   const houses = owned?.houses ?? 0;
   const isMortgaged = !!owned?.mortgaged;
-  const mortgageValue = Math.floor((tile?.price ?? 0) / 2);
-  const unmortgageCost = Math.ceil(((tile?.price ?? 0) / 2) * 1.1);
+  const mortgageValue = mortgageAmount(tile?.price ?? 0);
+  const unmortgageCost = unmortgageAmount(tile?.price ?? 0);
 
   const canBuild = isStreet && ownsGroup && !groupHasMortgage && !isMortgaged
     && houses < 5 && houses === minGroupHouses && myBalance >= houseCost

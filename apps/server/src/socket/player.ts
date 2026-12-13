@@ -1,12 +1,14 @@
-import { sanitizeName, sendToLog, playerLog } from '../game';
+import { sanitizeName, sendToLog, playerLog, nextTurn } from '../game';
 import {
   getOrCreateRoom,
   getRoom,
   deleteRoom,
   normalizeRoomId,
+  returnJailFreeCardToDeck,
 } from '../rooms';
 import type { AppServer, AppSocket } from './types';
-import { endAuction } from './auction';
+import { endAuction, publishResolution } from './auction';
+import { continueDebtResolution } from '../game/debt';
 
 export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
   // A player joins a room. This is the only handler that runs before the socket
@@ -36,6 +38,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
         isJail: false,
         jailRounds: 0,
         getOutOfJailCards: 0,
+        getOutOfJailCardDecks: [],
       };
       sendToLog(state, `${playerLog(state.players[id])} joined the game.`);
       state.boardState.players = Object.keys(state.players);
@@ -52,6 +55,18 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     const { state } = room;
     if (state.players[socket.id]) {
       const departedPlayer = state.players[socket.id];
+      const { boardState } = state;
+      if (boardState.currentPlayer.id === socket.id) {
+        if (boardState.auction && !boardState.auction.fromBankruptcy) {
+          // The auction will advance from the previous seat when it ends.
+          const index = boardState.players.indexOf(socket.id);
+          const previous = (index + boardState.players.length - 1) % boardState.players.length;
+          boardState.currentPlayer = { id: boardState.players[previous], hasMoved: true, doublesCount: 0 };
+        } else {
+          nextTurn(state);
+        }
+      }
+      for (const deck of departedPlayer.getOutOfJailCardDecks ?? []) returnJailFreeCardToDeck(room, deck);
       room.colors.push(state.players[socket.id].color);
       sendToLog(state, `${playerLog(departedPlayer)} left the game.`);
       delete state.players[socket.id];
@@ -68,10 +83,6 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       if (offer.fromPlayerId === socket.id || offer.toPlayerId === socket.id) {
         room.pendingTrades.delete(offerId);
       }
-    }
-    if (state.boardState.finishedPlayers[socket.id]) {
-      room.colors.push(state.boardState.finishedPlayers[socket.id].color);
-      delete state.boardState.finishedPlayers[socket.id];
     }
     state.boardState.players = Object.keys(state.players);
 
@@ -98,11 +109,12 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       const stillToAct = auction.active.filter(
         (id) => id !== auction.highestBidder && !auction.passed.includes(id),
       );
-      if (auction.active.length <= 1 || stillToAct.length === 0) {
+      if (stillToAct.length === 0) {
         endAuction(io, room);
         return;
       }
     }
-    io.to(room.id).emit('update', state);
+    continueDebtResolution(state);
+    publishResolution(io, room);
   });
 }

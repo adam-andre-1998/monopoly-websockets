@@ -46,6 +46,62 @@
   font-weight: 700;
 }
 
+.center__deck-counts {
+  position: absolute;
+  z-index: 8;
+  top: 10%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 1.2vmin;
+  padding: 0.7vmin 1.2vmin;
+  border: 1px solid rgba(30, 70, 35, 0.32);
+  border-radius: 1vmin;
+  background: rgba(248, 255, 240, 0.96);
+  box-shadow: 0 0.3vmin 0.8vmin rgba(0, 0, 0, 0.18);
+  color: #27432a;
+  font-size: 1.2vmin;
+  white-space: nowrap;
+}
+
+.center__deck-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55vmin;
+  color: inherit;
+}
+
+.center__deck-count--chest {
+  padding-left: 1.2vmin;
+  border-left: 1px solid rgba(30, 70, 35, 0.25);
+}
+
+.center__deck-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1.7vmin;
+  height: 1.7vmin;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.center__deck-icon--chance {
+  background-image: url('/icons/chance.png');
+}
+
+.center__deck-icon--chest {
+  background-image: url('/icons/chest.gif');
+}
+
+.center__deck-count strong {
+  min-width: 1.6em;
+  padding: 0.08em 0.25em;
+  border-radius: 0.35vmin;
+  background: rgba(38, 83, 41, 0.1);
+  text-align: center;
+}
+
 .center__dashboard--img {
   position: absolute;
   width: 100%;
@@ -356,6 +412,47 @@
 
 .modal__section-title {
   font-size: 2vmin;
+}
+
+.debt-panel {
+  width: min(90vw, 36rem);
+  max-width: 90vw;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.debt-panel__deeds {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  list-style: none;
+}
+
+.debt-panel__deeds li {
+  padding: 0.75rem;
+  border: 1px solid #b8c9b0;
+  border-radius: 0.4rem;
+}
+
+.debt-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.debt-panel button {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #64805a;
+  border-radius: 0.3rem;
+  background: #fff;
+  color: #20351d;
+}
+
+.debt-panel button:disabled {
+  opacity: 0.5;
 }
 
 .modal__actions {

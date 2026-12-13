@@ -1,4 +1,4 @@
-import { tileState, colorGroups, type GameState } from '@monopoly/shared';
+import { tileState, colorGroups, mortgageAmount, unmortgageAmount, type GameState } from '@monopoly/shared';
 import { playerLog, propertyLog, sendToLog } from './text';
 
 // True when `ownerId` owns every tile in a colour group (a monopoly).
@@ -64,7 +64,10 @@ export const sellHouse = (state: GameState, playerId: string, tileID: number): v
   if (!tile.houseCost || owned.houses <= 0) return;
   const group = colorGroups[tile.color ?? ''] ?? [];
   // Even selling: only remove from a tile currently at the group's maximum.
-  const maxHouses = Math.max(...group.map((t) => state.boardState.ownedProps[t]?.houses ?? 0));
+  const maxHouses = Math.max(...group.map((t) => {
+    const deed = state.boardState.ownedProps[t];
+    return deed?.id === playerId ? deed.houses : 0;
+  }));
   if (owned.houses !== maxHouses) return;
   const sellingHotel = owned.houses === 5;
   if (sellingHotel && state.boardState.housesAvailable < 4) return;
@@ -80,6 +83,29 @@ export const sellHouse = (state: GameState, playerId: string, tileID: number): v
   sendToLog(state, `${playerLog(player)} sold ${sellingHotel ? 'a hotel' : 'a house'} on ${propertyLog(tile)} for $${refund}.`);
 };
 
+// Liquidate all buildings in a color group at once when individual hotel
+// downgrades would require houses the bank does not have.
+export const sellGroupBuildings = (state: GameState, playerId: string, tileID: number): void => {
+  if (state.boardState.pendingDebt?.debtorId !== playerId) return;
+  if (state.boardState.ownedProps[tileID]?.id !== playerId) return;
+  const player = state.players[playerId];
+  const tile = tileState[tileID];
+  if (!player || !tile) return;
+  const group = colorGroups[tile.color ?? ''] ?? [];
+  let proceeds = 0;
+  for (const id of group) {
+    const deed = state.boardState.ownedProps[id];
+    if (deed?.id !== playerId || !deed.houses) continue;
+    proceeds += Math.floor((tileState[id].houseCost ?? 0) / 2) * deed.houses;
+    if (deed.houses === 5) state.boardState.hotelsAvailable += 1;
+    else state.boardState.housesAvailable += deed.houses;
+    deed.houses = 0;
+  }
+  if (proceeds === 0) return;
+  player.accountBalance += proceeds;
+  sendToLog(state, `${playerLog(player)} sold all buildings in the group for $${proceeds}.`);
+};
+
 // Mortgage a property for half its price. Only allowed with no houses on it.
 export const mortgageProperty = (state: GameState, playerId: string, tileID: number): void => {
   const owned = state.boardState.ownedProps[tileID];
@@ -87,10 +113,13 @@ export const mortgageProperty = (state: GameState, playerId: string, tileID: num
   const player = state.players[playerId];
   if (!player || !owned || owned.id !== playerId) return;
   if (owned.mortgaged || owned.houses > 0) return;
-  const value = Math.floor((tile.price ?? 0) / 2);
+  const value = mortgageAmount(tile.price ?? 0);
   if (value <= 0) return;
   const group = colorGroups[tile.color ?? ''] ?? [];
-  if (group.some((groupTile) => (state.boardState.ownedProps[groupTile]?.houses ?? 0) > 0)) return;
+  if (group.some((groupTile) => {
+    const deed = state.boardState.ownedProps[groupTile];
+    return deed?.id === playerId && deed.houses > 0;
+  })) return;
   owned.mortgaged = true;
   player.accountBalance += value;
   sendToLog(state, `${playerLog(player)} mortgaged ${propertyLog(tile)} for $${value}.`);
@@ -103,7 +132,7 @@ export const unmortgageProperty = (state: GameState, playerId: string, tileID: n
   const player = state.players[playerId];
   if (!player || !owned || owned.id !== playerId) return;
   if (!owned.mortgaged) return;
-  const cost = Math.ceil(((tile.price ?? 0) / 2) * 1.1);
+  const cost = unmortgageAmount(tile.price ?? 0);
   if (player.accountBalance < cost) {
     sendToLog(state, `${playerLog(player)} can't afford to lift the mortgage on ${propertyLog(tile)}.`);
     return;

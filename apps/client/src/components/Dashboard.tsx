@@ -10,6 +10,7 @@ import IncomingTradeOffers from './dashboard/IncomingTradeOffers';
 import AuctionPanel from './dashboard/AuctionPanel';
 import WinnerBanner from './dashboard/WinnerBanner';
 import CardAnnouncement from './dashboard/CardAnnouncement';
+import DebtPanel from './dashboard/DebtPanel';
 
 export default function Dashboard() {
   const { state, playerId } = useContext(stateContext);
@@ -48,6 +49,10 @@ export default function Dashboard() {
           <span className="center__building-bank-item"><span className="building-icon building-icon--house" aria-hidden="true" /> {state.boardState.housesAvailable} houses</span>
           <span className="center__building-bank-item"><span className="building-icon building-icon--hotel" aria-hidden="true" /> {state.boardState.hotelsAvailable} hotels</span>
         </aside>
+        <aside className="center__deck-counts" aria-label={`Card decks: ${state.boardState.chanceCardsRemaining} Chance cards and ${state.boardState.communityChestCardsRemaining} Community Chest cards remaining`}>
+          <span className="center__deck-count center__deck-count--chance"><span className="center__deck-icon center__deck-icon--chance" aria-hidden="true" />Chance <strong>{state.boardState.chanceCardsRemaining}</strong></span>
+          <span className="center__deck-count center__deck-count--chest"><span className="center__deck-icon center__deck-icon--chest" aria-hidden="true" />Community Chest <strong>{state.boardState.communityChestCardsRemaining}</strong></span>
+        </aside>
         <PlayerList activePlayerId={activePlayerId} onTrade={setTradeTargetId} />
 
         <section className="center__dashboard__block">
@@ -56,6 +61,7 @@ export default function Dashboard() {
           <TradeModal targetPlayerId={tradeTargetId} onClose={() => setTradeTargetId(false)} />
           <IncomingTradeOffers />
           <AuctionPanel />
+          <DebtPanel />
           <WinnerBanner />
           <CardAnnouncement />
         </section>

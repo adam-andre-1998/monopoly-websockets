@@ -3,7 +3,7 @@
 export {
   date, escapeHtml, sanitizeName, sendToLog, playerLog, propertyLog,
 } from './text';
-export { checkBalance, checkWinner, nextTurn, finishTurn } from './turn';
+export { checkWinner, nextTurn, finishTurn } from './turn';
 export { rollDice, movePlayer } from './dice';
 export {
   ownsFullGroup,

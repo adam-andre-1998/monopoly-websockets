@@ -78,6 +78,10 @@ export default function Dice() {
   const isMyTurn = state.boardState.currentPlayer.id === playerId;
   const utilityRentPending = state.turnInfo.utilityRentPending === true;
   const canRoll = isMyTurn
+    && !state.boardState.pendingDebt
+    && !state.boardState.bankruptcyOffer
+    && !state.boardState.auction
+    && !state.boardState.winner
     && (!state.boardState.currentPlayer.hasMoved || utilityRentPending)
     && tokensSettled;
 

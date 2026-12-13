@@ -46,6 +46,8 @@ const initialState: GameState = {
     freeParkingPot: 0,
     housesAvailable: 32,
     hotelsAvailable: 12,
+    chanceCardsRemaining: 16,
+    communityChestCardsRemaining: 16,
     drawnCards: [],
     nextCardId: 1,
     winner: null,

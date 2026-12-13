@@ -4,38 +4,44 @@ import {
   mortgageProperty,
   unmortgageProperty,
 } from '../game';
+import { sellGroupBuildings } from '../game/property';
+import { continueDebtResolution, turnIsBlocked } from '../game/debt';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import { publishResolution } from './auction';
 
 export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void {
+  const liquidate = (tileId: number, action: typeof sellHouse, forDebt = false): void => {
+    const room = getRoom(socket.data.roomId);
+    if (!room || !Number.isInteger(tileId)) return;
+    const { state } = room;
+    if (state.boardState.winner) return;
+    if (forDebt ? state.boardState.pendingDebt?.debtorId !== socket.id : turnIsBlocked(state)) return;
+    action(state, socket.id, tileId);
+    continueDebtResolution(state);
+    publishResolution(io, room);
+  };
+
   // Build a house/hotel on a monopolised property (owner only).
   socket.on('build house', (tileID) => {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    if (state.boardState.winner) return;
+    if (state.boardState.winner || turnIsBlocked(state) || !Number.isInteger(tileID)) return;
     buildHouse(state, socket.id, tileID);
     io.to(room.id).emit('update', state);
   });
 
   // Sell a house/hotel back to the bank (owner only).
-  socket.on('sell house', (tileID) => {
-    const room = getRoom(socket.data.roomId);
-    if (!room) return;
-    const { state } = room;
-    if (state.boardState.winner) return;
-    sellHouse(state, socket.id, tileID);
-    io.to(room.id).emit('update', state);
-  });
+  socket.on('sell house', tileID => liquidate(tileID, sellHouse));
 
   // Mortgage a property for half its price (owner only).
-  socket.on('mortgage property', (tileID) => {
-    const room = getRoom(socket.data.roomId);
-    if (!room) return;
-    const { state } = room;
-    if (state.boardState.winner) return;
-    mortgageProperty(state, socket.id, tileID);
-    io.to(room.id).emit('update', state);
+  socket.on('mortgage property', tileID => liquidate(tileID, mortgageProperty));
+
+  socket.on('raise debt cash', (tileID, action) => {
+    if (action === 'sell') liquidate(tileID, sellHouse, true);
+    else if (action === 'sell group') liquidate(tileID, sellGroupBuildings, true);
+    else if (action === 'mortgage') liquidate(tileID, mortgageProperty, true);
   });
 
   // Lift a mortgage (owner only).
@@ -43,7 +49,7 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    if (state.boardState.winner) return;
+    if (state.boardState.winner || turnIsBlocked(state) || !Number.isInteger(tileID)) return;
     unmortgageProperty(state, socket.id, tileID);
     io.to(room.id).emit('update', state);
   });
