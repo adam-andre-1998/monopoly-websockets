@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { hasBuildingsInPropertyGroup, tileState } from '@monopoly/shared';
+import { canTakeBoardTurn, hasBuildingsInPropertyGroup, tileState } from '@monopoly/shared';
 import stateContext from '../../internal';
 import propertyColors from '../propertyColors';
 import { useModalMotion } from './useModalMotion';
@@ -28,6 +28,7 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
 
   const me = typeof playerId === 'string' ? state.players[playerId] : undefined;
   const target = typeof targetPlayerId === 'string' ? state.players[targetPlayerId] : undefined;
+  const canStartTrade = canTakeBoardTurn(state.boardState, playerId);
   const myProperties = useMemo(() => Object.entries(state.boardState.ownedProps)
     .filter(([, prop]) => prop.id === playerId)
     .map(([id]) => Number(id)), [state.boardState.ownedProps, playerId]);
@@ -38,14 +39,16 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
   const validCash = !!me && !!target && offeredCash <= me.accountBalance && requestedCash <= target.accountBalance;
   const hasBuildings = (id: number) => hasBuildingsInPropertyGroup(state.boardState.ownedProps, id);
   const validProperties = offered.every(id => myProperties.includes(id) && !hasBuildings(id))
-    && requested.every(id => theirProperties.includes(id) && !hasBuildings(id));
+    && requested.every(id => theirProperties.includes(id) && !hasBuildings(id))
+    && (offered.length === 0 || target?.completedFirstLap)
+    && (requested.length === 0 || me?.completedFirstLap);
 
   const toggle = (values: number[], setValues: (next: number[]) => void, value: number) => {
     setValues(values.includes(value) ? values.filter(item => item !== value) : [...values, value]);
   };
 
   const sendTrade = () => {
-    if (!targetPlayerId || !hasOffer || !validCash || !validProperties) return;
+    if (!canStartTrade || !targetPlayerId || !hasOffer || !validCash || !validProperties) return;
     socketFunctions.createTradeOffer({
       targetPlayerId,
       offeredPropertyIds: offered,
@@ -56,7 +59,9 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
     onClose();
   };
 
-  const propertyList = (ids: number[], selected: number[], setSelected: (next: number[]) => void) => (
+  const propertyList = (
+    ids: number[], selected: number[], setSelected: (next: number[]) => void, recipientCompletedLap: boolean,
+  ) => (
     <div className="trade-modal__properties">
       {ids.length === 0
         ? <p className="trade-modal__empty">No properties</p>
@@ -68,7 +73,7 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
             <label key={id} className={`trade-modal__property${selected.includes(id) ? ' trade-modal__property--selected' : ''}`}>
               <input
                 type="checkbox"
-                disabled={blocked && !selected.includes(id)}
+                disabled={(blocked || !recipientCompletedLap) && !selected.includes(id)}
                 checked={selected.includes(id)}
                 onChange={() => toggle(selected, setSelected, id)}
               />
@@ -88,7 +93,7 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
 
   return (
     <AnimatePresence>
-      {targetPlayerId && me && target && state.boardState.gameStarted
+      {targetPlayerId && me && target && canStartTrade
         ? (
           <motion.div
             key={`trade-modal-${targetPlayerId}`}
@@ -110,7 +115,8 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
               <section className="trade-modal__side trade-modal__side--opponent">
                 <h3>{target.name}’s properties and cash — requested</h3>
                 <p className="trade-modal__balance">Available: {formatMoney(target.accountBalance)}</p>
-                {propertyList(theirProperties, requested, setRequested)}
+                {!me.completedFirstLap && <p>Complete your first lap to receive property.</p>}
+                {propertyList(theirProperties, requested, setRequested, me.completedFirstLap)}
                 <label className="trade-modal__cash">
                   Cash you request
                   <input
@@ -125,7 +131,8 @@ export default function TradeModal({ targetPlayerId, onClose }: TradeModalProps)
               <section className="trade-modal__side trade-modal__side--self">
                 <h3>You offer</h3>
                 <p className="trade-modal__balance">Available: {formatMoney(me.accountBalance)}</p>
-                {propertyList(myProperties, offered, setOffered)}
+                {!target.completedFirstLap && <p>{target.name} must complete their first lap to receive property.</p>}
+                {propertyList(myProperties, offered, setOffered, target.completedFirstLap)}
                 <label className="trade-modal__cash">
                   Cash you offer
                   <input

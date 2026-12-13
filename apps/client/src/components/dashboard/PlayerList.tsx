@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+import { canTakeBoardTurn } from '@monopoly/shared';
 import stateContext from '../../internal';
 import { formatMoney } from './format';
 
@@ -14,7 +15,7 @@ export default function PlayerList({
   onTrade: (targetPlayerId: string) => void;
 }) {
   const { state, playerId } = useContext(stateContext);
-  const canStartTrade = state.boardState.gameStarted && state.boardState.currentPlayer.id === playerId;
+  const canStartTrade = canTakeBoardTurn(state.boardState, playerId);
 
   return (
     <section className="center__dashboard__block center__dashboard__block--players">
@@ -25,7 +26,7 @@ export default function PlayerList({
           <ul className="player-list">
             {Object.keys(state.players).map((player) => {
               const {
-                name, color, accountBalance, isJail, jailRounds, getOutOfJailCards,
+                name, color, accountBalance, isJail, jailRounds, getOutOfJailCards, completedFirstLap,
               } = state.players[player];
               const isCurrent = activePlayerId === player;
               return (
@@ -58,7 +59,10 @@ export default function PlayerList({
                         )
                         : null}
                     </span>
-                    <span className="player-card__balance">{formatMoney(accountBalance)}</span>
+                    <span className="player-card__balance-row">
+                      <span className="player-card__balance">{formatMoney(accountBalance)}</span>
+                      {!completedFirstLap && <span className="player-card__lap-pill">First lap</span>}
+                    </span>
                   </div>
                   {isCurrent
                     ? (
@@ -95,7 +99,7 @@ export default function PlayerList({
             <h3 className="center__dashboard__title center__dashboard__title--sub">Bankrupt</h3>
             <ul className="player-list">
               {Object.keys(state.boardState.finishedPlayers).map((player) => {
-                const { name, color } = state.boardState.finishedPlayers[player];
+                const { name, color, completedFirstLap } = state.boardState.finishedPlayers[player];
                 return (
                   <li
                     key={player}
@@ -107,7 +111,10 @@ export default function PlayerList({
                     </span>
                     <div className="player-card__info">
                       <span className="player-card__name">{name}</span>
-                      <span className="player-card__balance">Bankrupt</span>
+                      <span className="player-card__balance-row">
+                        <span className="player-card__balance">Bankrupt</span>
+                        {completedFirstLap === false && <span className="player-card__lap-pill">First lap</span>}
+                      </span>
                     </div>
                   </li>
                 );

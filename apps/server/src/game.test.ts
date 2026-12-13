@@ -15,6 +15,7 @@ import {
   resolveTile,
   nextTurn,
   checkWinner,
+  startAuction,
   finalizeAuction,
 } from './game';
 import { chooseBankruptcyDeed, continueDebtResolution } from './game/debt';
@@ -27,6 +28,7 @@ import { chooseBankruptcyDeed, continueDebtResolution } from './game/debt';
 
 const makePlayer = (over: Partial<Player> = {}): Player => ({
   name: 'Player',
+  completedFirstLap: true,
   currentTile: 0,
   color: 'red',
   accountBalance: 1500,
@@ -135,18 +137,20 @@ describe('movePlayer', () => {
 
   it('wraps the board and pays $200 for passing GO', () => {
     const state = makeState();
-    addPlayer(state, 'p1', { currentTile: 39, accountBalance: 1500 });
+    addPlayer(state, 'p1', { currentTile: 39, accountBalance: 1500, completedFirstLap: false });
     movePlayer(state, 'p1', 3);
     expect(state.players.p1.currentTile).toBe(2);
     expect(state.players.p1.accountBalance).toBe(1700);
+    expect(state.players.p1.completedFirstLap).toBe(true);
   });
 
   it('pays $400 when landing exactly on GO', () => {
     const state = makeState();
-    addPlayer(state, 'p1', { currentTile: 38, accountBalance: 1500 });
+    addPlayer(state, 'p1', { currentTile: 38, accountBalance: 1500, completedFirstLap: false });
     movePlayer(state, 'p1', 2);
     expect(state.players.p1.currentTile).toBe(0);
     expect(state.players.p1.accountBalance).toBe(1900);
+    expect(state.players.p1.completedFirstLap).toBe(true);
   });
 });
 
@@ -432,6 +436,72 @@ describe('applyCard', () => {
     addPlayer(state, 'p1', { currentTile: 2 });
     applyCard(state, 'p1', { message: 'go back 3', moveBy: -3 });
     expect(state.players.p1.currentTile).toBe(39);
+  });
+});
+
+describe('first lap', () => {
+  it.each([1, 5, 12])('skips purchases and rent on property tile %i', (currentTile) => {
+    const state = makeState();
+    const player = addPlayer(state, 'p1', { currentTile, completedFirstLap: false });
+    const owner = addPlayer(state, 'p2');
+    resolveTile(state, 'p1', 0);
+    expect(state.turnInfo.canBuyProp).toBeUndefined();
+    expect(state.boardState.auction).toBeNull();
+    own(state, currentTile, 'p2');
+    state.boardState.currentPlayer.id = 'p1';
+    resolveTile(state, 'p1', 0);
+    expect(player.accountBalance).toBe(1500);
+    expect(owner.accountBalance).toBe(1500);
+    expect(state.turnInfo.utilityRentPending).toBeUndefined();
+  });
+
+  it('skips board taxes but charges a card fee', () => {
+    const state = makeState();
+    const player = addPlayer(state, 'p1', { currentTile: 4, completedFirstLap: false });
+    resolveTile(state, 'p1', 0);
+    expect(player.accountBalance).toBe(1500);
+    expect(state.boardState.freeParkingPot).toBe(0);
+    player.currentTile = 7;
+    resolveTile(state, 'p1', 0, () => ({ message: 'Pay a $15 fee.', penalty: 15 }));
+    expect(player.accountBalance).toBe(1485);
+    expect(state.boardState.freeParkingPot).toBe(15);
+  });
+
+  it('honors a Chance card that expressly charges railroad rent', () => {
+    const state = makeState();
+    const player = addPlayer(state, 'p1', { currentTile: 7, completedFirstLap: false });
+    const owner = addPlayer(state, 'p2');
+    own(state, 15, 'p2');
+    resolveTile(state, 'p1', 0, () => ({
+      message: 'Advance to the next railroad and pay double rent.',
+      moveToNearest: 'railroad',
+      railroadRentMultiplier: 2,
+    }));
+    expect(player.completedFirstLap).toBe(false);
+    expect(player.accountBalance).toBe(1450);
+    expect(owner.accountBalance).toBe(1550);
+  });
+
+  it('counts a card that advances to GO and leaves the lap incomplete on a jail card', () => {
+    const state = makeState();
+    const player = addPlayer(state, 'p1', { currentTile: 36, completedFirstLap: false });
+    applyCard(state, 'p1', { message: 'Go to Jail.', goToJail: true });
+    expect(player.completedFirstLap).toBe(false);
+    expect(player.accountBalance).toBe(1500);
+    player.isJail = false;
+    player.currentTile = 36;
+    applyCard(state, 'p1', { message: 'Advance to GO.', moveToTile: 0, reward: 200 });
+    expect(player.completedFirstLap).toBe(true);
+    expect(player.accountBalance).toBe(1700);
+  });
+
+  it('only includes players who finished their first lap in the auction', () => {
+    const state = makeState();
+    addPlayer(state, 'p1');
+    addPlayer(state, 'p2', { completedFirstLap: false });
+    addPlayer(state, 'p3');
+    startAuction(state, 1, 'p1');
+    expect(state.boardState.auction?.active).toEqual(['p3']);
   });
 });
 

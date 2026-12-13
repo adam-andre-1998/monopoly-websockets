@@ -475,8 +475,8 @@
 }
 
 .tile__building {
-  width: 0.8vmin;
-  height: 0.8vmin;
+  width: 1.35vmin;
+  height: 1.35vmin;
   background: #2e7d32;
   border: 0.1vmin solid #14401b;
   border-radius: 0.1vmin;
@@ -484,6 +484,7 @@
 
 .tile__building--hotel {
   width: 1.6vmin;
+  height: 0.8vmin;
   background: #c62828;
   border-color: #7a1414;
 }

@@ -114,6 +114,7 @@ export const applyCard = (
   // Moving directly to GO pays the card's explicit $200 reward; other forward
   // card movement that wraps past GO gets the usual salary once.
   const goSalaryAlreadyPaid = player.currentTile === 0 && (card.reward ?? 0) >= 200;
+  if (crossedGo) player.completedFirstLap = true;
   if (crossedGo && !goSalaryAlreadyPaid) {
     player.accountBalance += 200;
     sendToLog(state, `${playerLog(player)} passed GO and received $200.`);
@@ -136,6 +137,20 @@ export const resolveTile = (
   const { currentTile } = player;
   const tile = tileState[currentTile];
   const rent = tile.rent ?? 0;
+  const owned = state.boardState.ownedProps[currentTile];
+
+  if (!player.completedFirstLap) {
+    // Only an explicit card instruction can charge rent before a player passes GO.
+    const cardChargesRent = owned && (
+      (tile.tileType === 'railroad' && rentModifiers.railroadRentMultiplier)
+      || (tile.tileType === 'company' && rentModifiers.utilityRentMultiplier)
+    );
+    const isProperty = ['normal', 'railroad', 'company'].includes(tile.tileType);
+    if (tile.tileType === 'expense' || (isProperty && !cardChargesRent)) {
+      finishTurn(state, playerId);
+      return;
+    }
+  }
 
   switch (tile.tileType) {
     case 'normal':
@@ -196,7 +211,6 @@ export const resolveTile = (
       finishTurn(state, playerId);
       break;
     case 'company': {
-      const owned = state.boardState.ownedProps[currentTile];
       if (!owned) {
         if (player.accountBalance < (tile.price ?? 0)) startAuction(state, currentTile, null);
         else state.turnInfo.canBuyProp = true;

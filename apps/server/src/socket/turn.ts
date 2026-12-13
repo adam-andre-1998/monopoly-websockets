@@ -111,7 +111,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (!player) return;
     if (state.boardState.winner || turnIsBlocked(state)) return;
     if (state.boardState.currentPlayer.id !== playerId) return;
-    if (!state.turnInfo.canBuyProp) return;
+    if (!player.completedFirstLap || !state.turnInfo.canBuyProp) return;
     const { currentTile } = player;
     const price = tileState[currentTile].price ?? 0;
     if (player.accountBalance < price) {

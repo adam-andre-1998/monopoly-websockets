@@ -23,6 +23,8 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     if (!proposer || !target || request.targetPlayerId === playerId) return;
     if (!state.boardState.gameStarted || state.boardState.currentPlayer.id !== playerId) return;
     if (!Array.isArray(request.offeredPropertyIds) || !Array.isArray(request.requestedPropertyIds)) return;
+    if ((request.offeredPropertyIds.length > 0 && !target.completedFirstLap)
+      || (request.requestedPropertyIds.length > 0 && !proposer.completedFirstLap)) return;
     if (!validCash(request.offeredCash) || !validCash(request.requestedCash)) return;
     if (request.offeredCash > proposer.accountBalance || request.requestedCash > target.accountBalance) return;
     if (request.offeredPropertyIds.length + request.requestedPropertyIds.length === 0
@@ -81,6 +83,8 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     }
     if (proposer.accountBalance < offer.offeredCash
       || recipient.accountBalance < offer.requestedCash
+      || (offer.offeredPropertyIds.length > 0 && !recipient.completedFirstLap)
+      || (offer.requestedPropertyIds.length > 0 && !proposer.completedFirstLap)
       || !offer.offeredPropertyIds.every(tileId => canTradeProperty(state, offer.fromPlayerId, tileId))
       || !offer.requestedPropertyIds.every(tileId => canTradeProperty(state, offer.toPlayerId, tileId))) {
       room.pendingTrades.delete(offerId);

@@ -83,7 +83,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     const player = state.players[playerId];
     if (!player) return;
     if (state.boardState.currentPlayer.id !== playerId) return;
-    if (!state.turnInfo.canBuyProp) return;
+    if (!player.completedFirstLap || !state.turnInfo.canBuyProp) return;
     if (state.boardState.winner || turnIsBlocked(state)) return;
     beginAuction(io, room, player.currentTile, playerId);
   });

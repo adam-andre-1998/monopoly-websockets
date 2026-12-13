@@ -17,6 +17,7 @@ export const movePlayer = (state: GameState, playerId: string, steps: number): v
     player.currentTile = from + steps;
   } else {
     player.currentTile = from + steps - 40;
+    player.completedFirstLap = true;
     const landedOnGo = from + steps === 40;
     const salary = landedOnGo ? 400 : 200;
     player.accountBalance += salary;

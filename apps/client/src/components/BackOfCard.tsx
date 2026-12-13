@@ -1,6 +1,6 @@
 import { useState, useContext, useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { tileState, colorGroups, hasBuildingsInPropertyGroup, mortgageAmount, unmortgageAmount } from '@monopoly/shared';
+import { canTakeBoardTurn, tileState, colorGroups, hasBuildingsInPropertyGroup, mortgageAmount, unmortgageAmount } from '@monopoly/shared';
 import cardFlipContext from '../cardFlipContext';
 import stateContext from '../internal';
 import './style/BackOfCard.css';
@@ -44,8 +44,8 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const canSellHouse = isStreet && houses > 0 && houses === maxGroupHouses
     && (houses !== 5 || state.boardState.housesAvailable >= 4);
   const canMortgage = !isMortgaged && houses === 0 && !groupHasBuildings;
-  const isMyTurn = state.boardState.currentPlayer.id === playerId;
-  const canUnmortgage = isMortgaged && isMyTurn && myBalance >= unmortgageCost;
+  const canManageProperty = canTakeBoardTurn(state.boardState, playerId);
+  const canUnmortgage = isMortgaged && myBalance >= unmortgageCost;
 
   const buildTitle = (() => {
     if (canBuild) return houses === 4 ? `Build a hotel ($${houseCost})` : `Build a house ($${houseCost})`;
@@ -69,7 +69,6 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
     return 'Already mortgaged';
   })();
   const unmortgageTitle = (() => {
-    if (!isMyTurn) return `Unmortgage on your turn for $${unmortgageCost}`;
     if (!canUnmortgage) return `You need $${unmortgageCost} to unmortgage`;
     return `Unmortgage for $${unmortgageCost}`;
   })();
@@ -134,7 +133,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
             </p>
           )
           : null}
-        {ownership === playerId
+        {canManageProperty && ownership === playerId
           ? (
             <section className="tile-back__buttons">
                 {isStreet && !isMortgaged

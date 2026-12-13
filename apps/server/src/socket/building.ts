@@ -1,3 +1,4 @@
+import { canTakeBoardTurn } from '@monopoly/shared';
 import {
   buildHouse,
   sellHouse,
@@ -5,7 +6,7 @@ import {
   unmortgageProperty,
 } from '../game';
 import { sellGroupBuildings } from '../game/property';
-import { continueDebtResolution, turnIsBlocked } from '../game/debt';
+import { continueDebtResolution } from '../game/debt';
 import { getActionRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { publishResolution } from './auction';
@@ -17,7 +18,10 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     if (!room || !playerId || !Number.isInteger(tileId)) return;
     const { state } = room;
     if (state.boardState.winner) return;
-    if (forDebt ? state.boardState.pendingDebt?.debtorId !== playerId : turnIsBlocked(state)) return;
+    const mayLiquidate = forDebt
+      ? state.boardState.pendingDebt?.debtorId === playerId
+      : canTakeBoardTurn(state.boardState, playerId);
+    if (!mayLiquidate) return;
     action(state, playerId, tileId);
     continueDebtResolution(state);
     publishResolution(io, room);
@@ -29,7 +33,7 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     const room = getActionRoom(socket.data);
     if (!room || !playerId) return;
     const { state } = room;
-    if (state.boardState.winner || turnIsBlocked(state) || !Number.isInteger(tileID)) return;
+    if (!canTakeBoardTurn(state.boardState, playerId) || !Number.isInteger(tileID)) return;
     buildHouse(state, playerId, tileID);
     io.to(room.id).emit('update', state);
   });
@@ -52,7 +56,7 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     const room = getActionRoom(socket.data);
     if (!room || !playerId) return;
     const { state } = room;
-    if (state.boardState.winner || turnIsBlocked(state) || !Number.isInteger(tileID)) return;
+    if (!canTakeBoardTurn(state.boardState, playerId) || !Number.isInteger(tileID)) return;
     unmortgageProperty(state, playerId, tileID);
     io.to(room.id).emit('update', state);
   });

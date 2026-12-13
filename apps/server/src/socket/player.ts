@@ -40,6 +40,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     if (!existing) {
       state.players[playerId] = {
         name,
+        completedFirstLap: false,
         currentTile: 0,
         color: room.colors.pop() ?? 'grey',
         accountBalance: 1500,

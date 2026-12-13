@@ -58,6 +58,7 @@ export interface GameCard {
 
 export interface Player {
   disconnected?: boolean;
+  completedFirstLap: boolean;
   name: string;
   currentTile: number;
   color: string;
@@ -70,6 +71,7 @@ export interface Player {
 }
 
 export interface FinishedPlayer {
+  completedFirstLap?: boolean;
   name: string;
   color: string;
 }
@@ -118,7 +120,7 @@ export interface Auction {
   highestBid: number;
   highestBidder: string | null;
   highestBidderName: string | null;
-  // Player ids taking part in the auction (only removed if they disconnect).
+  // Eligible bidders for this auction.
   active: string[];
   // Player ids who have declined to bid since the last bid. Cleared whenever a
   // new bid is placed, so a fresh bid re-opens the floor to everyone.

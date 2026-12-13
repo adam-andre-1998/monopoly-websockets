@@ -13,6 +13,7 @@ export default function AuctionPanel() {
 
   const { auction } = state.boardState;
   const bidder = typeof playerId === 'string' ? state.players[playerId] : undefined;
+  const eligible = typeof playerId === 'string' && auction?.active.includes(playerId);
   const minimumBid = auction
     ? auction.highestBid > 0
       ? auction.highestBid + 10
@@ -39,7 +40,7 @@ export default function AuctionPanel() {
                   : 'No bids yet'}
               </p>
               <p>{`Closes in: ${auction.timer}s`}</p>
-              {bidder && auction.initiatorId !== playerId
+              {bidder && eligible
                 ? (
                   <>
                     <p>{`Your balance: ${formatMoney(bidder.accountBalance)}`}</p>
@@ -84,9 +85,11 @@ export default function AuctionPanel() {
                         )}
                   </>
                 )
-                : bidder
+                : bidder && auction.initiatorId === playerId
                   ? <p>You started this auction and can&apos;t bid on it.</p>
-                  : <p>You&apos;re watching this auction.</p>}
+                  : bidder && !bidder.completedFirstLap
+                    ? <p>Complete your first lap to bid.</p>
+                    : <p>You&apos;re watching this auction.</p>}
             </motion.div>
           </motion.div>
         )

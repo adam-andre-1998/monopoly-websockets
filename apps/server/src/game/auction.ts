@@ -5,9 +5,15 @@ import { finishTurn } from './turn';
 // Start an auction, excluding the player who chose to send the deed to auction.
 export const startAuction = (
   state: GameState, tileID: number, initiatorId: string | null, fromBankruptcy = false,
-): void => {
+): boolean => {
   const tile = tileState[tileID];
   state.turnInfo.canBuyProp = false;
+  const active = Object.keys(state.players).filter(id => id !== initiatorId && state.players[id].completedFirstLap);
+  if (active.length === 0) {
+    sendToLog(state, `No eligible bidders for ${propertyLog(tile)}; it stays unowned.`);
+    if (!fromBankruptcy) finishTurn(state, state.boardState.currentPlayer.id);
+    return false;
+  }
   state.boardState.auction = {
     fromBankruptcy,
     tileID,
@@ -17,11 +23,12 @@ export const startAuction = (
     highestBid: 0,
     highestBidder: null,
     highestBidderName: null,
-    active: Object.keys(state.players).filter((playerId) => playerId !== initiatorId),
+    active,
     passed: [],
     timer: 30,
   };
   sendToLog(state, `Auction started for ${propertyLog(tile)}.`);
+  return true;
 };
 
 // Award the auctioned tile to the highest bidder (if any).

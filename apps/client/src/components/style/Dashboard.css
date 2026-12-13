@@ -514,6 +514,24 @@
   vertical-align: middle;
 }
 
+.player-card__balance-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35vmin 0.65vmin;
+}
+
+.player-card__lap-pill {
+  padding: 0.15vmin 0.6vmin;
+  border-radius: 999px;
+  background: #f4e5bf;
+  color: #5b410b;
+  font-size: clamp(0.6rem, 1vmin, 0.8rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+
 .trade-modal {
   width: min(88vw, 100vmin);
   max-width: 100vmin;

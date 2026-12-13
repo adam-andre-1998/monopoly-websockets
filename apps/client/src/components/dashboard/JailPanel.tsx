@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+import { canTakeBoardTurn } from '@monopoly/shared';
 import stateContext from '../../internal';
 
 // Shown to the current player while they're in jail on their own turn: pay bail,
@@ -8,7 +9,7 @@ export default function JailPanel() {
   const myPlayer = typeof playerId === 'string' ? state.players[playerId] : undefined;
 
   if (!state.loaded
-    || state.boardState.currentPlayer.id !== playerId
+    || !canTakeBoardTurn(state.boardState, playerId)
     || !myPlayer?.isJail) {
     return null;
   }

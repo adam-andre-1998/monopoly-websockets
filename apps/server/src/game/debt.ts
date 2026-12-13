@@ -70,8 +70,10 @@ const bankrupt = (state: GameState, debt: Debt, resolution: DebtResolution): voi
     delete board.ownedProps[id];
   }
   const tileIds = assets.map(({ id }) => id);
-  if (debt.creditorId && tileIds.length) {
-    board.bankruptcyOffer = { creditorId: debt.creditorId, tileIds };
+  if (debt.creditorId) {
+    if (tileIds.length && state.players[debt.creditorId]?.completedFirstLap) {
+      board.bankruptcyOffer = { creditorId: debt.creditorId, tileIds };
+    }
   } else {
     resolution.bankDeeds.push(...tileIds);
   }
@@ -79,7 +81,9 @@ const bankrupt = (state: GameState, debt: Debt, resolution: DebtResolution): voi
   const cards = debtor.getOutOfJailCardDecks ?? [];
   if (cards.length) returnedCards.set(state, [...(returnedCards.get(state) ?? []), ...cards]);
   sendToLog(state, `${playerLog(debtor)} went bankrupt owing $${debt.amount - partial} for ${debt.reason}.`);
-  board.finishedPlayers[debt.debtorId] = { name: debtor.name, color: debtor.color };
+  board.finishedPlayers[debt.debtorId] = {
+    name: debtor.name, color: debtor.color, completedFirstLap: debtor.completedFirstLap,
+  };
   if (board.currentPlayer.id === debt.debtorId) nextTurn(state);
   delete state.players[debt.debtorId];
   board.players = board.players.filter(id => id !== debt.debtorId);
@@ -96,9 +100,9 @@ export const continueDebtResolution = (state: GameState): void => {
 
   while (true) {
     const bankDeed = resolution.bankDeeds.shift();
-    if (bankDeed !== undefined && board.players.length > 0) {
-      startAuction(state, bankDeed, null, true);
-      return;
+    if (bankDeed !== undefined) {
+      if (startAuction(state, bankDeed, null, true)) return;
+      continue;
     }
     const debt = resolution.debts[0];
     if (!debt) break;
@@ -152,6 +156,7 @@ export const chooseBankruptcyDeed = (
   if (choice !== 'mortgaged' && choice !== 'unmortgaged' && choice !== 'decline') return;
 
   if (choice !== 'decline') {
+    if (!player.completedFirstLap) return;
     const tile = tileState[tileId];
     const price = tile.price ?? 0;
     const cost = choice === 'mortgaged' ? mortgageFee(price) : unmortgageAmount(price);

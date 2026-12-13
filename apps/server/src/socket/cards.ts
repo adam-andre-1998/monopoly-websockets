@@ -20,6 +20,7 @@ export function registerCardHandlers(io: AppServer, socket: AppSocket): void {
   socket.on('dismiss drawn card', (cardId) => {
     const room = getActionRoom(socket.data);
     if (!room || room.state.boardState.drawnCards[0]?.id !== cardId) return;
+    if (room.state.boardState.currentPlayer.id !== socket.data.playerId) return;
     if (room.cardTimer) clearTimeout(room.cardTimer);
     room.cardTimer = undefined;
     room.state.boardState.drawnCards.shift();

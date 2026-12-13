@@ -27,6 +27,7 @@ export const buildHouse = (state: GameState, playerId: string, tileID: number): 
   const tile = tileState[tileID];
   const player = state.players[playerId];
   if (!player || !owned || owned.id !== playerId) return;
+  if (!player.completedFirstLap) return;
   if (tile.tileType !== 'normal' || !tile.houseCost || !tile.rentTiers) return;
   if (!ownsFullGroup(state, playerId, tile.color ?? '')) return;
   if (owned.houses >= 5) return;
@@ -126,7 +127,7 @@ export const unmortgageProperty = (state: GameState, playerId: string, tileID: n
   const tile = tileState[tileID];
   const player = state.players[playerId];
   if (!player || !owned || owned.id !== playerId) return;
-  if (state.boardState.currentPlayer.id !== playerId) return;
+  if (!player.completedFirstLap || state.boardState.currentPlayer.id !== playerId) return;
   if (!owned.mortgaged) return;
   const cost = unmortgageAmount(tile.price ?? 0);
   if (player.accountBalance < cost) {
