@@ -2,10 +2,13 @@ import { tileState } from '@monopoly/shared';
 import {
   sendToLog,
   nextTurn,
+  finishTurn,
   rollDice,
   movePlayer,
   resolveTile,
   handleJailRoll,
+  playerLog,
+  propertyLog,
 } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
@@ -18,7 +21,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (!room) return;
     const { state } = room;
     state.boardState.gameStarted = true;
-    sendToLog(state, 'The Game has started!!! Good luck players!');
+    sendToLog(state, 'The game has started. Good luck!');
     nextTurn(state);
     io.to(room.id).emit('update', state);
   });
@@ -54,9 +57,9 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
         const rent = diceResult * (ownsBothUtilities ? 10 : 4);
         player.accountBalance -= rent;
         owner.accountBalance += rent;
-        sendToLog(state, `${player.name} rolled ${diceResult} for utility rent and paid $${rent} to ${owner.name}.`);
+        sendToLog(state, `${playerLog(player)} rolled ${diceResult} for utility rent and paid $${rent} rent to ${playerLog(owner)}.`);
       }
-      nextTurn(state);
+      finishTurn(state, id);
       io.to(room.id).emit('update', state);
       return;
     }
@@ -69,8 +72,21 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     }
 
     state.boardState.diceValue = dice;
+    const rolledDouble = dice.dice1 === dice.dice2;
+    state.boardState.currentPlayer.doublesCount = rolledDouble
+      ? state.boardState.currentPlayer.doublesCount + 1
+      : 0;
+    if (state.boardState.currentPlayer.doublesCount === 3) {
+      player.isJail = true;
+      player.jailRounds = 0;
+      player.currentTile = 10;
+      sendToLog(state, `${playerLog(player)} rolled three doubles and was sent to jail.`);
+      nextTurn(state);
+      io.to(room.id).emit('update', state);
+      return;
+    }
     state.boardState.currentPlayer.hasMoved = true;
-    sendToLog(state, `${player.name} rolled ${diceResult}!`);
+    sendToLog(state, `${playerLog(player)} rolled ${diceResult}.`);
     movePlayer(state, id, diceResult);
     resolveTile(state, id, diceResult);
     io.to(room.id).emit('update', state);
@@ -87,10 +103,10 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (!player) return;
     if (state.boardState.currentPlayer.id !== socket.id) return;
     if (!state.turnInfo.canBuyProp) return;
-    const { currentTile, name } = player;
+    const { currentTile } = player;
     const price = tileState[currentTile].price ?? 0;
     if (player.accountBalance < price) {
-      sendToLog(state, `${name} can't afford ${tileState[currentTile].streetName}.`);
+      sendToLog(state, `${playerLog(player)} can't afford ${propertyLog(tileState[currentTile])}.`);
       io.to(room.id).emit('update', state);
       return;
     }
@@ -101,8 +117,8 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
       houses: 0,
       mortgaged: false,
     };
-    sendToLog(state, `${name} bought a property!`);
-    nextTurn(state);
+    sendToLog(state, `${playerLog(player)} bought ${propertyLog(tileState[currentTile])}.`);
+    finishTurn(state, socket.id);
     io.to(room.id).emit('update', state);
   });
 }

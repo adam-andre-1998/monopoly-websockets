@@ -1,4 +1,4 @@
-import { sanitizeName, sendToLog } from '../game';
+import { sanitizeName, sendToLog, playerLog } from '../game';
 import {
   getOrCreateRoom,
   getRoom,
@@ -37,10 +37,10 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
         jailRounds: 0,
         getOutOfJailCards: 0,
       };
-      sendToLog(state, `${newName} joined the game as ${state.players[id].color}`);
+      sendToLog(state, `${playerLog(state.players[id])} joined the game.`);
       state.boardState.players = Object.keys(state.players);
     } else {
-      sendToLog(state, `${newName}, game has already started, you are not able to join!`);
+      sendToLog(state, `${newName}, the game has already started; you can't join.`);
     }
     io.to(roomId).emit('update', state);
   });
@@ -51,9 +51,9 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     if (!room) return;
     const { state } = room;
     if (state.players[socket.id]) {
-      const playerName = state.players[socket.id].name;
+      const departedPlayer = state.players[socket.id];
       room.colors.push(state.players[socket.id].color);
-      sendToLog(state, `${playerName} left the game.`);
+      sendToLog(state, `${playerLog(departedPlayer)} left the game.`);
       delete state.players[socket.id];
       for (let i = 0; i < 40; i++) {
         if (state.boardState.ownedProps[i] && state.boardState.ownedProps[i].id === socket.id) {

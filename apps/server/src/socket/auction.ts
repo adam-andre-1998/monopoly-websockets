@@ -1,8 +1,11 @@
+import { tileState } from '@monopoly/shared';
 import {
   checkBalance,
   finalizeAuction,
   startAuction,
   sendToLog,
+  playerLog,
+  propertyLog,
 } from '../game';
 import type { Room } from '../rooms';
 import { getRoom } from '../rooms';
@@ -81,7 +84,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     auction.passed = [];
     // Keep the auction open a little longer after a fresh bid.
     if (auction.timer < 15) auction.timer = 15;
-    sendToLog(state, `${player.name} bid $${auction.highestBid} for ${auction.tileName}.`);
+    sendToLog(state, `${playerLog(player)} bid $${auction.highestBid} for ${propertyLog(tileState[auction.tileID])}.`);
     io.to(room.id).emit('update', state);
   });
 
@@ -99,7 +102,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     // The current top bidder can't decline their own leading bid.
     if (auction.highestBidder === socket.id) return;
     if (!auction.passed.includes(socket.id)) auction.passed.push(socket.id);
-    sendToLog(state, `${player.name} declined to bid on ${auction.tileName}.`);
+    sendToLog(state, `${playerLog(player)} declined to bid on ${propertyLog(tileState[auction.tileID])}.`);
     // Everyone who could still act (everyone but the top bidder) has declined.
     const stillToAct = auction.active.filter(
       (id) => id !== auction.highestBidder && !auction.passed.includes(id),

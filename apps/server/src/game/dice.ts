@@ -1,5 +1,5 @@
 import type { GameState, DiceValue, Die } from '@monopoly/shared';
-import { sendToLog } from './text';
+import { playerLog, sendToLog } from './text';
 
 // Roll two dice server-side (the only source of truth for a roll).
 export const rollDice = (): DiceValue => {
@@ -21,7 +21,7 @@ export const movePlayer = (state: GameState, playerId: string, steps: number): v
     const salary = landedOnGo ? 400 : 200;
     player.accountBalance += salary;
     sendToLog(state, landedOnGo
-      ? `${player.name} landed on GO and received $400.`
-      : `${player.name} passed GO and received $200.`);
+      ? `${playerLog(player)} landed on GO and received $400.`
+      : `${playerLog(player)} passed GO and received $200.`);
   }
 };

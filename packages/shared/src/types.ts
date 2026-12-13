@@ -86,6 +86,7 @@ export interface DiceValue {
 export interface CurrentPlayer {
   id: string;
   hasMoved: boolean;
+  doublesCount: number;
 }
 
 export interface TurnInfo {

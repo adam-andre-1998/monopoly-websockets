@@ -1,5 +1,5 @@
 import { tileState, colorGroups, type GameState } from '@monopoly/shared';
-import { sendToLog } from './text';
+import { playerLog, propertyLog, sendToLog } from './text';
 
 // True when `ownerId` owns every tile in a colour group (a monopoly).
 export const ownsFullGroup = (state: GameState, ownerId: string, color: string): boolean => {
@@ -37,13 +37,13 @@ export const buildHouse = (state: GameState, playerId: string, tileID: number): 
   const minHouses = Math.min(...group.map((t) => state.boardState.ownedProps[t]?.houses ?? 0));
   if (owned.houses !== minHouses) return;
   if (player.accountBalance < tile.houseCost) {
-    sendToLog(state, `${player.name} can't afford to build on ${tile.streetName}.`);
+    sendToLog(state, `${playerLog(player)} can't afford to build on ${propertyLog(tile)}.`);
     return;
   }
   player.accountBalance -= tile.houseCost;
   owned.houses += 1;
   const label = owned.houses === 5 ? 'a hotel' : `house #${owned.houses}`;
-  sendToLog(state, `${player.name} built ${label} on ${tile.streetName}.`);
+  sendToLog(state, `${playerLog(player)} built ${label} on ${propertyLog(tile)}.`);
 };
 
 // Sell one house back to the bank for half its build cost, keeping the group even.
@@ -60,7 +60,7 @@ export const sellHouse = (state: GameState, playerId: string, tileID: number): v
   owned.houses -= 1;
   const refund = Math.floor(tile.houseCost / 2);
   player.accountBalance += refund;
-  sendToLog(state, `${player.name} sold a house on ${tile.streetName} for $${refund}.`);
+  sendToLog(state, `${playerLog(player)} sold a house on ${propertyLog(tile)} for $${refund}.`);
 };
 
 // Mortgage a property for half its price. Only allowed with no houses on it.
@@ -74,7 +74,7 @@ export const mortgageProperty = (state: GameState, playerId: string, tileID: num
   if (value <= 0) return;
   owned.mortgaged = true;
   player.accountBalance += value;
-  sendToLog(state, `${player.name} mortgaged ${tile.streetName} for $${value}.`);
+  sendToLog(state, `${playerLog(player)} mortgaged ${propertyLog(tile)} for $${value}.`);
 };
 
 // Lift a mortgage for half the price plus 10% interest.
@@ -86,10 +86,10 @@ export const unmortgageProperty = (state: GameState, playerId: string, tileID: n
   if (!owned.mortgaged) return;
   const cost = Math.ceil(((tile.price ?? 0) / 2) * 1.1);
   if (player.accountBalance < cost) {
-    sendToLog(state, `${player.name} can't afford to lift the mortgage on ${tile.streetName}.`);
+    sendToLog(state, `${playerLog(player)} can't afford to lift the mortgage on ${propertyLog(tile)}.`);
     return;
   }
   owned.mortgaged = false;
   player.accountBalance -= cost;
-  sendToLog(state, `${player.name} lifted the mortgage on ${tile.streetName} for $${cost}.`);
+  sendToLog(state, `${playerLog(player)} lifted the mortgage on ${propertyLog(tile)} for $${cost}.`);
 };

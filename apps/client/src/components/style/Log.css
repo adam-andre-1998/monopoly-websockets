@@ -17,3 +17,39 @@ border-bottom: 1px dashed black;
   overflow-y: auto;
   overflow-wrap: break-word;
 }
+
+.center__log p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+
+.log-player,
+.log-property {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  white-space: nowrap;
+}
+
+.log-player__icon,
+.log-property__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.65em;
+  height: 1.65em;
+  border-radius: 50%;
+  font-size: 0.7em;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 1px 2px #0008;
+}
+
+.log-property__icon {
+  width: 0.9em;
+  height: 0.9em;
+  box-shadow: 0 0 0 1px #0003;
+}

@@ -1,4 +1,4 @@
-import { escapeHtml, sendToLog } from '../game';
+import { escapeHtml, playerLog, sendToLog } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 
@@ -12,16 +12,12 @@ export function registerChatHandlers(io: AppServer, socket: AppSocket): void {
     if (state.boardState.players.includes(socket.id)) {
       sendToLog(
         state,
-        `<span style="color:${state.players[socket.id].color}" class="log-chat-name" >${
-          state.players[socket.id].name
-        }</span> says: ${safeMessage}`,
+        `${playerLog(state.players[socket.id])} says: ${safeMessage}`,
       );
     } else if (state.boardState.finishedPlayers[socket.id]) {
       sendToLog(
         state,
-        `<span style="color:${state.boardState.finishedPlayers[socket.id].color}" class="log-chat-name" >${
-          state.boardState.finishedPlayers[socket.id].name
-        }</span> says: ${safeMessage}`,
+        `${playerLog(state.boardState.finishedPlayers[socket.id])} says: ${safeMessage}`,
       );
     } else {
       sendToLog(state, `<span style="color:grey" class="log-chat-name">Spectator</span> says: ${safeMessage}`);

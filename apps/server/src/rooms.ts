@@ -31,7 +31,7 @@ const freshState = (): GameState => ({
     gameStarted: false,
     players: [],
     finishedPlayers: {},
-    currentPlayer: { id: '', hasMoved: false },
+    currentPlayer: { id: '', hasMoved: false, doublesCount: 0 },
     logs: [],
     diceValue: { dice1: 0, dice2: 0 },
     ownedProps: {},

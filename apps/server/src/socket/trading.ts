@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { tileState, type TradeOffer, type TradeOfferRequest } from '@monopoly/shared';
-import { sendToLog } from '../game';
+import { playerLog, sendToLog } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 
@@ -43,7 +43,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
       toPlayerName: target.name,
     };
     room.pendingTrades.set(offer.offerId, offer);
-    sendToLog(state, `${proposer.name} sent a trade offer to ${target.name}.`);
+    sendToLog(state, `${playerLog(proposer)} sent a trade offer to ${playerLog(target)}.`);
     io.to(offer.toPlayerId).emit('trade offer received', offer);
     io.to(room.id).emit('update', state);
   });
@@ -54,7 +54,8 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     if (!room || !offer || offer.toPlayerId !== socket.id) return;
     room.pendingTrades.delete(offerId);
     const responderName = room.state.players[socket.id]?.name ?? offer.toPlayerName;
-    sendToLog(room.state, `${responderName} declined ${offer.fromPlayerName}'s trade offer.`);
+    const responder = room.state.players[socket.id];
+    sendToLog(room.state, `${responder ? playerLog(responder) : responderName} declined ${offer.fromPlayerName}'s trade offer.`);
     io.to(offer.fromPlayerId).emit('trade offer result', {
       offerId, accepted: false, responderName,
     });
@@ -94,7 +95,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
       state.boardState.ownedProps[tileId].color = proposer.color;
     });
     room.pendingTrades.delete(offerId);
-    sendToLog(state, `${recipient.name} accepted ${proposer.name}'s trade offer.`);
+    sendToLog(state, `${playerLog(recipient)} accepted ${playerLog(proposer)}'s trade offer.`);
     io.to(offer.fromPlayerId).emit('trade offer result', {
       offerId, accepted: true, responderName: recipient.name,
     });

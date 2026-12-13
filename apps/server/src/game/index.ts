@@ -1,9 +1,9 @@
 // Pure game logic, grouped by concern. This barrel keeps the public surface a
 // single `./game` import for the socket handlers and the test suite.
 export {
-  date, escapeHtml, sanitizeName, sendToLog,
+  date, escapeHtml, sanitizeName, sendToLog, playerLog, propertyLog,
 } from './text';
-export { checkBalance, checkWinner, nextTurn } from './turn';
+export { checkBalance, checkWinner, nextTurn, finishTurn } from './turn';
 export { rollDice, movePlayer } from './dice';
 export {
   ownsFullGroup,

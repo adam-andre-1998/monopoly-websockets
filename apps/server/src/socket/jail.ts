@@ -1,4 +1,4 @@
-import { sendToLog } from '../game';
+import { playerLog, sendToLog } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 
@@ -12,14 +12,14 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     if (!player || !player.isJail) return;
     if (state.boardState.currentPlayer.id !== socket.id) return;
     if (player.accountBalance < 50) {
-      sendToLog(state, `${player.name} can't afford the $50 bail.`);
+      sendToLog(state, `${playerLog(player)} can't afford the $50 bail.`);
       io.to(room.id).emit('update', state);
       return;
     }
     player.accountBalance -= 50;
     player.isJail = false;
     player.jailRounds = 0;
-    sendToLog(state, `${player.name} paid $50 bail and is free to move.`);
+    sendToLog(state, `${playerLog(player)} paid $50 bail and is free to move.`);
     io.to(room.id).emit('update', state);
   });
 
@@ -35,7 +35,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     player.getOutOfJailCards -= 1;
     player.isJail = false;
     player.jailRounds = 0;
-    sendToLog(state, `${player.name} used a Get Out Of Jail Free card.`);
+    sendToLog(state, `${playerLog(player)} used a Get Out Of Jail Free card.`);
     io.to(room.id).emit('update', state);
   });
 }

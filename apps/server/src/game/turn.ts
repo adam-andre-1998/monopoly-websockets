@@ -1,5 +1,5 @@
 import type { GameState } from '@monopoly/shared';
-import { sendToLog } from './text';
+import { playerLog, sendToLog } from './text';
 
 // Remove any player whose balance dropped below 1, releasing their properties.
 // When `advanceTurn` is true, hand the turn on afterwards.
@@ -12,7 +12,7 @@ export const checkBalance = (state: GameState, advanceTurn?: boolean): void => {
       };
       sendToLog(
         state,
-        `<span class="bankrupt-message">${state.players[e].name} went bankrupt and can no longer play the game; their properties are available again.</span>`,
+        `<span class="bankrupt-message">${playerLog(state.players[e])} went bankrupt and can no longer play; their properties are available again.</span>`,
       );
       delete state.players[e];
       if (e === state.boardState.currentPlayer.id) {
@@ -49,7 +49,7 @@ export const checkWinner = (state: GameState): void => {
   if (remaining.length === 1 && someoneEliminated) {
     const [id] = remaining;
     state.boardState.winner = { name: state.players[id].name, color: state.players[id].color };
-    sendToLog(state, `<span class="bankrupt-message">${state.players[id].name} wins the game!</span>`);
+    sendToLog(state, `<span class="bankrupt-message">${playerLog(state.players[id])} wins the game!</span>`);
   }
 };
 
@@ -68,5 +68,20 @@ export const nextTurn = (state: GameState): void => {
   }
   // A fresh turn always starts before the player has rolled.
   state.boardState.currentPlayer.hasMoved = false;
+  state.boardState.currentPlayer.doublesCount = 0;
   state.turnInfo = {};
+};
+
+// Keep the current player's turn after a double; otherwise advance normally.
+export const finishTurn = (state: GameState, playerId: string): void => {
+  const player = state.players[playerId];
+  if (state.boardState.currentPlayer.id === playerId
+    && state.boardState.currentPlayer.doublesCount > 0
+    && player
+    && !player.isJail) {
+    state.boardState.currentPlayer.hasMoved = false;
+    state.turnInfo = {};
+    return;
+  }
+  nextTurn(state);
 };
