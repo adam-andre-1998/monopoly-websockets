@@ -74,13 +74,6 @@ export interface OwnedProp {
   mortgaged: boolean;
 }
 
-export interface OpenMarketEntry {
-  seller: string;
-  price: number;
-  sellerName: string;
-  tileName: string;
-}
-
 // A single die's pip value, 1-6 (0 before the first roll). The client renders
 // the pips from this number; the old Unicode glyph column is no longer used.
 export type Die = number;
@@ -129,7 +122,6 @@ export interface BoardState {
   logs: string[];
   diceValue: DiceValue;
   ownedProps: Record<number, OwnedProp>;
-  openMarket: Record<number, OpenMarketEntry>;
   // Set once a single player remains; drives the win screen.
   winner: FinishedPlayer | null;
   // The live property auction, or null when none is running.
@@ -143,39 +135,26 @@ export interface GameState {
   loaded: boolean;
 }
 
-// ---- Trade / open-market payloads ----
+// ---- Player-to-player trade payloads ----
 
-// Sent by the client when listing a property on the open market.
-export interface SaleInfo {
-  tileID: number;
-  playerId: string;
-  price: number;
+export interface TradeOfferRequest {
+  targetPlayerId: string;
+  offeredPropertyIds: number[];
+  requestedPropertyIds: number[];
+  offeredCash: number;
+  requestedCash: number;
 }
 
-// Sent by the client when making a private offer for a property.
-export interface OfferInfo {
-  tileID: number;
-  playerId: string;
-  price: number;
+export interface TradeOffer extends TradeOfferRequest {
+  offerId: string;
+  fromPlayerId: string;
+  fromPlayerName: string;
+  toPlayerId: string;
+  toPlayerName: string;
 }
 
-// Sent by the server to a property owner when someone offers to buy it.
-export interface OfferOnProp extends OfferInfo {
-  buyerName: string;
-  tileName: string;
-}
-
-// Sent back to the offering player when the owner accepts/declines.
-export interface OfferResult {
-  tileName: string;
-  price: number;
-  ownerName: string;
-}
-
-// The offer object the owner acts on (accept/decline).
-export interface Offer {
-  tileID: number;
-  playerId: string;
-  price: number;
-  tileName: string;
+export interface TradeOfferResult {
+  offerId: string;
+  accepted: boolean;
+  responderName: string;
 }

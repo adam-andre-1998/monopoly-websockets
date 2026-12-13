@@ -1,5 +1,4 @@
 import {
-  useState,
   useEffect,
   useContext,
   useReducer,
@@ -16,9 +15,7 @@ import Dice from './Dice';
 import Log from './Log';
 import Dashboard from './Dashboard';
 import cardFlipContext, { type CardFlipAction } from '../cardFlipContext';
-import sellPromptContext from '../sellPromptContext';
 import backOfCards, { type BackCard } from './backOfCards';
-import type { SalePrompt } from '../types';
 
 const reducer = (state: BackCard[], action: CardFlipAction): BackCard[] => {
   switch (action.type) {
@@ -31,7 +28,7 @@ const reducer = (state: BackCard[], action: CardFlipAction): BackCard[] => {
 
 function Board() {
   const [cardsBack, dispatch] = useReducer(reducer, backOfCards);
-  const { playerId, state } = useContext(stateContext);
+  const { state } = useContext(stateContext);
 
   // Authoritative tile per player, from the server. The stepper walks the shown
   // positions toward these one tile at a time.
@@ -44,9 +41,7 @@ function Board() {
   }, [state.players]);
   const displayPositions = useSteppedPositions(actualPositions);
 
-  const [tiles] = useState(initialState);
-  const [openSale, setOpenSale] = useState<SalePrompt | false>(false);
-  const [privateSale, setPrivateSale] = useState<SalePrompt | false>(false);
+  const tiles = initialState;
 
   // Unflip any open card when the user clicks anywhere that isn't a tile or the
   // flipped card itself (e.g. the centre panel, dashboard, log).
@@ -65,27 +60,10 @@ function Board() {
     return () => document.removeEventListener('click', onDocumentClick);
   }, [cardsBack]);
 
-  const handlePutOpenMarket = (tileID: number) => {
-    if (typeof playerId === 'string') setOpenSale({ tileID, playerId });
-  };
-
-  const handleMakeOffer = (tileID: number) => {
-    if (typeof playerId === 'string') setPrivateSale({ tileID, playerId });
-  };
-
   return (
-    <sellPromptContext.Provider value={{
-      handlePutOpenMarket,
-      handleMakeOffer,
-      openSale,
-      setOpenSale,
-      setPrivateSale,
-      privateSale,
-    }}
-    >
-      <cardFlipContext.Provider value={{ cardsBack, dispatch }}>
-        <displayPositionsContext.Provider value={displayPositions}>
-          <section className="Board">
+    <cardFlipContext.Provider value={{ cardsBack, dispatch }}>
+      <displayPositionsContext.Provider value={displayPositions}>
+        <section className="Board">
             <LayoutGroup>
               {
                 tiles.map((tile, index) => {
@@ -113,10 +91,9 @@ function Board() {
               <Log />
               <Dashboard />
             </section>
-          </section>
-        </displayPositionsContext.Provider>
-      </cardFlipContext.Provider>
-    </sellPromptContext.Provider>
+        </section>
+      </displayPositionsContext.Provider>
+    </cardFlipContext.Provider>
   );
 }
 

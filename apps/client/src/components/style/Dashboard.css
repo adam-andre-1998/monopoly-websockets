@@ -14,20 +14,6 @@
   height: 95%;
 }
 
-.center__dashboard--img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  top: -0.1%;
-  left: -0.1%;
-  background-image: url('../../The_Coderleones_logo_black.png');
-  background-repeat: no-repeat;
-  background-position: 100% 105%;
-  background-size: 12.5vmin;
-  opacity: 25%;
-  pointer-events: none;
-}
-
 .center__dashboard__players {
   margin-bottom: 1vmin;
 }
@@ -174,6 +160,29 @@
   animation: turn-pulse 1.4s ease-in-out infinite;
 }
 
+.player-card__trade {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 3.2vmin;
+  min-height: 3.2vmin;
+  padding: 0;
+  border: 1px solid #34733a;
+  border-radius: 0.5vmin;
+  background: rgba(255, 255, 255, 0.8);
+  color: #245b2a;
+  font-size: 1.5vmin;
+  font-weight: 800;
+  line-height: 0.8;
+  cursor: pointer;
+}
+
+.player-card__trade:hover {
+  background: #dff1d5;
+}
+
 @keyframes turn-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.35; transform: scale(0.75); }
@@ -248,36 +257,12 @@
   gap: 2vmin;
 }
 
-.open-market__sell-toast__title {
+.modal__title {
   font-size: 2vmin;
   margin-bottom: 2vmin;
 }
 
-.open-market__sell-toast {
-display: flex;
-flex-direction: column;
-/* justify-content: center; */
-align-items: center;
-}
-
-.open-market__sell-toast__form {
-font-size: 1.5vmin;
-width: 100%;
-height: 50%;
-display: flex;
-flex-direction: column;
-justify-content: center;
-align-items: center;
-}
-
-.open-market__sell-toast__input--container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-}
-
-.open-market__sell-toast__input {
+.modal__input {
   margin: 1vmin 0vmin;
   padding-left: 0.5vmin;
   padding-right: 0.5vmin;
@@ -288,21 +273,7 @@ align-items: center;
   border-radius: 0.5vmin;
 }
 
-.open-market__sell-toast__button {
-  align-self: left;
-  border-radius: 0.5vmin;
-  padding: 0.5vmin 1.5vmin;
-  background: rgb(255, 255, 255, 0.5);
-  color: black;
-  margin: 0.5vmin 0.5vmin;
-  border: 1px solid rgb(0, 128, 0);
-  white-space: nowrap;
-  font-size: 1.5vmin;
-  height: 3.5vmin;
-}
-
-.open-market__sell-toast__button--yes, .open-market__sell-toast__button--no {
-  align-self: left;
+.modal__button--yes, .modal__button--no {
   border-radius: 0.5vmin;
   padding: 0.5vmin 1vmin;
   background: rgb(255, 255, 255, 0.5);
@@ -314,32 +285,21 @@ align-items: center;
   height: 3.5vmin;
 }
 
-.open-market__sell-toast__button--yes {
+.modal__button--yes {
   border: 1px solid rgb(0, 128, 0);
   background: rgb(255, 255, 255, 0.5);
 }
 
-.open-market__sell-toast__button--no {
+.modal__button--no {
   border: 1px solid rgb(255, 0, 0);
   background: rgb(255, 255, 255, 0.5);
 }
 
-.open-market__offer__title {
+.modal__section-title {
   font-size: 2vmin;
 }
 
-.open-market__offer {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5vmin;
-  padding: 1vmin;
-  font-size: 1.5vmin;
-}
-
-.open-market__offer__buttons {
+.modal__actions {
   display: flex;
   gap: 1vmin;
   margin-top: 1vmin;
@@ -396,4 +356,145 @@ align-items: center;
   font-weight: 700;
   line-height: 1.5;
   vertical-align: middle;
+}
+
+.trade-modal {
+  width: min(88vw, 100vmin);
+  max-width: 100vmin;
+  max-height: 88vh;
+  overflow-y: auto;
+  gap: 1vmin;
+}
+
+.trade-modal__title {
+  margin: 0 0 0.5vmin;
+  font-size: 2.2vmin;
+}
+
+.trade-modal__close {
+  position: absolute;
+  top: 1vmin;
+  right: 1.2vmin;
+  border: 0;
+  background: transparent;
+  font-size: 3vmin;
+  cursor: pointer;
+}
+
+.trade-modal__side,
+.trade-response__side {
+  padding: 1vmin;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  border-radius: 0.8vmin;
+  text-align: left;
+}
+
+.trade-modal__side--opponent {
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.trade-modal__side--self {
+  background: rgba(220, 244, 209, 0.7);
+}
+
+.trade-modal__side h3,
+.trade-response__side h3 {
+  margin: 0;
+  font-size: 1.65vmin;
+}
+
+.trade-modal__balance {
+  margin: 0.4vmin 0;
+  font-size: 1.25vmin;
+}
+
+.trade-modal__properties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5vmin;
+  max-height: 18vh;
+  overflow-y: auto;
+}
+
+.trade-modal__property {
+  display: flex;
+  align-items: center;
+  gap: 0.45vmin;
+  padding: 0.35vmin 0.6vmin;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  border-radius: 0.45vmin;
+  background: rgba(255, 255, 255, 0.75);
+  font-size: 1.15vmin;
+  cursor: pointer;
+}
+
+.trade-modal__property--selected {
+  border-color: #277431;
+  box-shadow: 0 0 0 0.15vmin rgba(39, 116, 49, 0.4);
+}
+
+.trade-modal__property-color {
+  width: 1vmin;
+  height: 1vmin;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  border-radius: 50%;
+}
+
+.trade-modal__property small {
+  color: #666;
+}
+
+.trade-modal__empty {
+  margin: 0.5vmin 0;
+  color: #666;
+  font-size: 1.2vmin;
+}
+
+.trade-modal__cash {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1vmin;
+  margin-top: 0.6vmin;
+  font-size: 1.25vmin;
+}
+
+.trade-modal__cash input {
+  width: 12vmin;
+  padding: 0.5vmin;
+  border: 1px solid #999;
+  border-radius: 0.4vmin;
+  background: white;
+  font-size: 1.25vmin;
+}
+
+.trade-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1vmin;
+  margin-top: 0.5vmin;
+}
+
+.trade-response {
+  display: flex;
+  flex-direction: column;
+  gap: 1vmin;
+}
+
+.trade-response .modal__actions {
+  justify-content: flex-end;
+}
+
+.trade-response h2 {
+  margin: 0;
+}
+
+.trade-response__side p {
+  margin: 0.5vmin 0 0;
+  font-size: 1.3vmin;
+}
+
+.trade-modal__actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

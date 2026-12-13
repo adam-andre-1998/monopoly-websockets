@@ -25,11 +25,11 @@ export default function BuyPrompt({ tokenArrived }: { tokenArrived: boolean }) {
             <motion.div className="modal__card" {...modalMotion}>
               {myPlayer && tileNames[myPlayer.currentTile]
                 ? (
-                  <h3 className="open-market__sell-toast__title">
+                  <h3 className="modal__title">
                     {`Buy ${tileNames[myPlayer.currentTile].streetName} for $${tileNames[myPlayer.currentTile].price}?`}
                   </h3>
                 )
-                : <h3 className="open-market__sell-toast__title">Buy this property?</h3>}
+                : <h3 className="modal__title">Buy this property?</h3>}
               <section className="center__dashboard__button__purchase">
                 <button className="button__purchase--yes" type="button" onClick={() => socketFunctions.buyProperty()}>
                   Buy property

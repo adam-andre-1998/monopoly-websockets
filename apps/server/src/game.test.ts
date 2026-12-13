@@ -44,7 +44,6 @@ const makeState = (): GameState => ({
     logs: [],
     diceValue: { dice1: 0, dice2: 0 },
     ownedProps: {},
-    openMarket: {},
     winner: null,
     auction: null,
   },

@@ -59,9 +59,11 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
         if (state.boardState.ownedProps[i] && state.boardState.ownedProps[i].id === socket.id) {
           delete state.boardState.ownedProps[i];
         }
-        if (state.boardState.openMarket[i] && state.boardState.openMarket[i].seller === socket.id) {
-          delete state.boardState.openMarket[i];
-        }
+      }
+    }
+    for (const [offerId, offer] of room.pendingTrades) {
+      if (offer.fromPlayerId === socket.id || offer.toPlayerId === socket.id) {
+        room.pendingTrades.delete(offerId);
       }
     }
     if (state.boardState.finishedPlayers[socket.id]) {

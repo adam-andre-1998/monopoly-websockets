@@ -1,4 +1,5 @@
 import type { GameState } from '@monopoly/shared';
+import type { TradeOffer } from '@monopoly/shared';
 
 // One independent game per room. `state` is mutated in place by the game logic
 // and socket handlers; `colors` is that room's pool of player colours (taken
@@ -9,6 +10,7 @@ export interface Room {
   colors: string[];
   // Interval handle for a running property auction's countdown, if any.
   auctionTimer?: ReturnType<typeof setInterval>;
+  pendingTrades: Map<string, TradeOffer>;
 }
 
 const rooms = new Map<string, Room>();
@@ -32,7 +34,6 @@ const freshState = (): GameState => ({
     logs: [],
     diceValue: { dice1: 0, dice2: 0 },
     ownedProps: {},
-    openMarket: {},
     winner: null,
     auction: null,
   },
@@ -54,7 +55,7 @@ export const normalizeRoomId = (raw: unknown): string => {
 export const getOrCreateRoom = (id: string): Room => {
   let room = rooms.get(id);
   if (!room) {
-    room = { id, state: freshState(), colors: freshColors() };
+    room = { id, state: freshState(), colors: freshColors(), pendingTrades: new Map() };
     rooms.set(id, room);
   }
   return room;

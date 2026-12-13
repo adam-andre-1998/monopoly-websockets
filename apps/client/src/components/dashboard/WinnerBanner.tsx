@@ -14,9 +14,9 @@ export default function WinnerBanner() {
         ? (
           <motion.div key="winner-modal" className="modal__overlay" {...backdropMotion}>
             <motion.div className="modal__card" {...modalMotion}>
-              <h2 className="open-market__sell-toast__title">🏆 Game over!</h2>
+              <h2 className="modal__title">🏆 Game over!</h2>
               <h3
-                className="open-market__sell-toast__title"
+                className="modal__title"
                 style={{ color: state.boardState.winner.color }}
               >
                 {`${state.boardState.winner.name} wins!`}

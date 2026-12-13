@@ -6,8 +6,15 @@ import { formatMoney } from './format';
 // "Turn" marker) plus a "Bankrupt" list once players start dropping out.
 // `activePlayerId` is held by Dashboard so the turn marker only moves once every
 // token has finished walking, rather than the instant the server flips turns.
-export default function PlayerList({ activePlayerId }: { activePlayerId: string }) {
-  const { state } = useContext(stateContext);
+export default function PlayerList({
+  activePlayerId,
+  onTrade,
+}: {
+  activePlayerId: string;
+  onTrade: (targetPlayerId: string) => void;
+}) {
+  const { state, playerId } = useContext(stateContext);
+  const canStartTrade = state.boardState.gameStarted && state.boardState.currentPlayer.id === playerId;
 
   return (
     <section className="center__dashboard__block center__dashboard__block--players">
@@ -59,6 +66,20 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
                         <span className="player-card__turn-dot" />
                         Turn
                       </span>
+                    )
+                    : null}
+                  {canStartTrade && player !== playerId
+                    ? (
+                      <button
+                        className="player-card__trade"
+                        type="button"
+                        title={`Trade with ${name}`}
+                        aria-label={`Trade with ${name}`}
+                        onClick={() => onTrade(player)}
+                      >
+                        <span>←</span>
+                        <span>→</span>
+                      </button>
                     )
                     : null}
                 </li>

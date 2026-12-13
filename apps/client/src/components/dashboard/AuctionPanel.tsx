@@ -28,7 +28,7 @@ export default function AuctionPanel() {
         ? (
           <motion.div key="auction-modal" className="modal__overlay" {...backdropMotion}>
             <motion.div className="modal__card modal__card--offers" {...modalMotion}>
-              <h3 className="open-market__offer__title">
+              <h3 className="modal__section-title">
                 {`Auction: ${auction.tileName}`}
               </h3>
               <p>{`List price: ${formatMoney(auction.price)}`}</p>
@@ -44,7 +44,7 @@ export default function AuctionPanel() {
                   <>
                     <p>{`Your balance: ${formatMoney(bidder.accountBalance)}`}</p>
                     <form
-                      className="open-market__offer__buttons"
+                      className="modal__actions"
                       onSubmit={e => {
                         e.preventDefault();
                         socketFunctions.placeBid(bidInput);
@@ -52,7 +52,7 @@ export default function AuctionPanel() {
                       }}
                     >
                       <input
-                        className="open-market__sell-toast__input"
+                        className="modal__input"
                         type="number"
                         min={minimumBid}
                         max={bidder.accountBalance}
@@ -61,7 +61,7 @@ export default function AuctionPanel() {
                         placeholder="Your bid"
                       />
                       <button
-                        className="open-market__sell-toast__button--yes"
+                        className="modal__button--yes"
                         type="submit"
                         disabled={!canBid}
                       >
@@ -74,7 +74,7 @@ export default function AuctionPanel() {
                         ? <p>You declined — place a bid to rejoin.</p>
                         : (
                           <button
-                            className="open-market__sell-toast__button--no"
+                            className="modal__button--no"
                             type="button"
                             title="Decline to bid for now (a new bid re-opens the floor)"
                             onClick={() => socketFunctions.passBid()}

@@ -1,8 +1,8 @@
 import type { GameState } from '@monopoly/shared';
 import { sendToLog } from './text';
 
-// Remove any player whose balance dropped below 1, releasing their properties
-// and market listings. When `advanceTurn` is true, hand the turn on afterwards.
+// Remove any player whose balance dropped below 1, releasing their properties.
+// When `advanceTurn` is true, hand the turn on afterwards.
 export const checkBalance = (state: GameState, advanceTurn?: boolean): void => {
   Object.keys(state.players).forEach((e) => {
     if (state.players[e].accountBalance < 1) {
@@ -12,7 +12,7 @@ export const checkBalance = (state: GameState, advanceTurn?: boolean): void => {
       };
       sendToLog(
         state,
-        `<span class="bankrupt-message">${state.players[e].name} went bankrupt and can no longer play the game, all his properties were put on sale again!</span>`,
+        `<span class="bankrupt-message">${state.players[e].name} went bankrupt and can no longer play the game; their properties are available again.</span>`,
       );
       delete state.players[e];
       if (e === state.boardState.currentPlayer.id) {
@@ -32,9 +32,6 @@ export const checkBalance = (state: GameState, advanceTurn?: boolean): void => {
       for (let i = 0; i < 40; i++) {
         if (state.boardState.ownedProps[i] && state.boardState.ownedProps[i].id === e) {
           delete state.boardState.ownedProps[i];
-        }
-        if (state.boardState.openMarket[i] && state.boardState.openMarket[i].seller === e) {
-          delete state.boardState.openMarket[i];
         }
       }
     }

@@ -1,10 +1,7 @@
-import type { Dispatch, SetStateAction } from 'react';
 import type { Socket } from 'socket.io-client';
 import type {
   GameState,
-  SaleInfo,
-  OfferInfo,
-  Offer,
+  TradeOfferRequest,
   ClientToServerEvents,
   ServerToClientEvents,
 } from '@monopoly/shared';
@@ -17,13 +14,10 @@ export interface SocketFunctions {
   rollDice: () => void;
   buyProperty: () => void;
   sendChat: (message: string) => void;
-  putOpenMarket: (saleInfo: SaleInfo) => void;
-  makeOffer: (offerInfo: OfferInfo) => void;
-  acceptOffer: (offer: Offer) => void;
-  declineOffer: (offer: Offer) => void;
-  makeSale: (item: string) => void;
+  createTradeOffer: (offer: TradeOfferRequest) => void;
+  acceptTradeOffer: (offerId: string) => void;
+  declineTradeOffer: (offerId: string) => void;
   startGame: () => void;
-  removeSale: (item: string) => void;
   buildHouse: (tileID: number) => void;
   sellHouse: (tileID: number) => void;
   mortgageProperty: (tileID: number) => void;
@@ -40,19 +34,4 @@ export interface StateContextValue {
   socketFunctions: SocketFunctions;
   playerId: string | false;
   socket: AppSocket;
-}
-
-// A pending "sell"/"offer" prompt; only created once the player is connected.
-export interface SalePrompt {
-  tileID: number;
-  playerId: string;
-}
-
-export interface SellPromptContextValue {
-  handlePutOpenMarket: (tileID: number) => void;
-  handleMakeOffer: (tileID: number) => void;
-  openSale: SalePrompt | false;
-  setOpenSale: Dispatch<SetStateAction<SalePrompt | false>>;
-  privateSale: SalePrompt | false;
-  setPrivateSale: Dispatch<SetStateAction<SalePrompt | false>>;
 }

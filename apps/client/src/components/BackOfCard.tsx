@@ -3,7 +3,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { tileState, colorGroups } from '@monopoly/shared';
 import cardFlipContext from '../cardFlipContext';
 import stateContext from '../internal';
-import sellPromptContext from '../sellPromptContext';
 import './style/BackOfCard.css';
 import propertyColors from './propertyColors';
 
@@ -18,7 +17,6 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const [backOfCard] = useState(cardsBack[id]);
   const [ownership, setOwnership] = useState<string | false>(false);
   const { state, playerId, socketFunctions } = useContext(stateContext);
-  const { handlePutOpenMarket, handleMakeOffer } = useContext(sellPromptContext);
   const reduced = useReducedMotion() ?? false;
   const owned = state.boardState.ownedProps[id];
   const tile = tileState[id];
@@ -116,15 +114,9 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
             </p>
           )
           : null}
-        {ownership
-          ? ownership !== playerId
-            ? (
-              <section className="tile-back__buttons">
-                <button type="button" onClick={e => { e.stopPropagation(); handleMakeOffer(id); }} className="tile-back__button">Make offer</button>
-              </section>
-            )
-            : (
-              <section className="tile-back__buttons">
+        {ownership === playerId
+          ? (
+            <section className="tile-back__buttons">
                 {isStreet && !isMortgaged
                   ? (
                     <>
@@ -136,9 +128,8 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
                 {isMortgaged
                   ? <button type="button" disabled={!canUnmortgage} title={unmortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.unmortgageProperty(id); }} className="tile-back__button">Unmortgage</button>
                   : <button type="button" disabled={!canMortgage} title={mortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.mortgageProperty(id); }} className="tile-back__button">Mortgage</button>}
-                <button type="button" title="List on the open market" onClick={e => { e.stopPropagation(); handlePutOpenMarket(id); }} className="tile-back__button">Sell</button>
-              </section>
-            )
+            </section>
+          )
           : null}
       </article>
     </motion.div>

@@ -145,13 +145,11 @@ gcloud run deploy monopoly-websockets \
 joins as a spectator (and can still chat).
 
 **How do I trade?**
-- *Private sale:* click another player's property and submit an offer. The owner has
-  20 seconds to accept or decline, and you're notified of their decision.
-- *Open market:* click your own property, choose **Sell**, and set a price. Any player
-  in the room can then buy it; you can also pull it back off the market.
+On your turn, click the trade arrows on another player's card. Choose properties and
+cash to offer and request. They can accept or decline the offer.
 
-**What happens when I go bankrupt?** You're out, and your properties return to the open
-market — but you can keep spectating and chatting.
+**What happens when I go bankrupt?** You're out, your properties become unowned, and
+you can keep spectating and chatting.
 
 **How do I win?** Be the last player who isn't bankrupt.
 
@@ -169,7 +167,7 @@ market — but you can keep spectating and chatting.
 - [x] Mortgaging properties for cash
 - [x] Auctions when a player declines to buy an unowned tile
 - [x] "Get out of jail free" card and paying $50 to leave jail
-- [x] Property trading (private offers and an open market)
+- [x] Property and cash trading through player-to-player offers
 - [x] A dedicated win screen
 
 Ideas for later:

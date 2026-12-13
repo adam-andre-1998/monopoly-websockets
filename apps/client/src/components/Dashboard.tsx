@@ -1,13 +1,12 @@
 import { useContext, useState, useEffect } from 'react';
 import './style/Dashboard.css';
-import MarketPlace from './MarketPlace';
 import stateContext from '../internal';
 import displayPositionsContext from '../displayPositionsContext';
 import PlayerList from './dashboard/PlayerList';
 import JailPanel from './dashboard/JailPanel';
 import BuyPrompt from './dashboard/BuyPrompt';
-import SellPrompts from './dashboard/SellPrompts';
-import IncomingOffers from './dashboard/IncomingOffers';
+import TradeModal from './dashboard/TradeModal';
+import IncomingTradeOffers from './dashboard/IncomingTradeOffers';
 import AuctionPanel from './dashboard/AuctionPanel';
 import WinnerBanner from './dashboard/WinnerBanner';
 
@@ -34,6 +33,7 @@ export default function Dashboard() {
   // watching the current token finish moving.
   const serverActiveId = state.boardState.currentPlayer.id;
   const [activePlayerId, setActivePlayerId] = useState(serverActiveId);
+  const [tradeTargetId, setTradeTargetId] = useState<string | false>(false);
   useEffect(() => {
     if (tokensSettled) setActivePlayerId(serverActiveId);
   }, [tokensSettled, serverActiveId]);
@@ -41,15 +41,13 @@ export default function Dashboard() {
   return (
     <section className="center__dashboard--container">
       <section className="center__dashboard">
-        <article className="center__dashboard--img" />
-
-        <PlayerList activePlayerId={activePlayerId} />
+        <PlayerList activePlayerId={activePlayerId} onTrade={setTradeTargetId} />
 
         <section className="center__dashboard__block">
           <JailPanel />
           <BuyPrompt tokenArrived={tokenArrived} />
-          <SellPrompts />
-          <IncomingOffers />
+          <TradeModal targetPlayerId={tradeTargetId} onClose={() => setTradeTargetId(false)} />
+          <IncomingTradeOffers />
           <AuctionPanel />
           <WinnerBanner />
           {state.loaded && !state.boardState.gameStarted
@@ -60,7 +58,6 @@ export default function Dashboard() {
             )
             : null}
         </section>
-        <MarketPlace />
       </section>
     </section>
   );

@@ -1,26 +1,18 @@
 import {
-  useContext, useRef, useEffect, useState, type FormEvent,
+  useContext, useRef, useEffect,
 } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import './style/Log.css';
 import stateContext from '../internal';
 
 export default function Log() {
-  const { state, socketFunctions } = useContext(stateContext);
+  const { state } = useContext(stateContext);
   const reduced = useReducedMotion() ?? false;
-  const [chat, setChat] = useState('');
   const scrollRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [state.boardState.logs]);
-
-  const sendChat = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (chat) socketFunctions.sendChat(chat);
-    setChat('');
-    e.currentTarget.reset();
-  };
 
   return (
     <section className="center__room">
@@ -36,12 +28,6 @@ export default function Log() {
             />
           ))
           : <p>Loading...</p>}
-      </section>
-      <section className="center__chat">
-        <form className="center__chat--form" onSubmit={sendChat}>
-          <input className="center__chat--input" onChange={e => setChat(e.target.value)} type="text" name="chat" id="chat" autoComplete="off" placeholder="Write message..." />
-          <button className="center__chat--button" type="submit">Send</button>
-        </form>
       </section>
     </section>
   );
