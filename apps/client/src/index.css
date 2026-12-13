@@ -2,7 +2,6 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: 'Avenir', sans-serif;
 }
 
 html, body, #root {
@@ -14,6 +13,7 @@ html, body, #root {
 }
 
 body {
+  font-family: 'Avenir Next', Avenir, 'Segoe UI', system-ui, sans-serif;
   cursor: url('./cursor.png'), auto;
   /* Matches the board's capped width (min(100vw, 180vh)) so text is the same
      size as the original 0.8vw on normal screens, but caps on ultra-wide

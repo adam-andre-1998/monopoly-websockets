@@ -131,7 +131,7 @@ export default function App() {
       <main className="App">
         {playerId ? (
           <>
-            <div inert={paused}><Board /></div>
+            <div className="game-root" inert={paused}><Board roomCode={joinRequest.current?.roomId} /></div>
             {paused && (
               <div className="modal__overlay pause-overlay">
                 <section className="modal__card" role="status">

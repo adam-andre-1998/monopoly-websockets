@@ -418,7 +418,8 @@
   display: flex;
   position: absolute;
   gap: 0.3vmin;
-  z-index: 2;
+  z-index: 12;
+  pointer-events: none;
 }
 
 /* Glossy game-piece disc showing the player's initial. */

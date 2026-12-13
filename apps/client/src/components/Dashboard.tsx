@@ -3,7 +3,6 @@ import './style/Dashboard.css';
 import stateContext from '../internal';
 import displayPositionsContext from '../displayPositionsContext';
 import PlayerList from './dashboard/PlayerList';
-import JailPanel from './dashboard/JailPanel';
 import BuyPrompt from './dashboard/BuyPrompt';
 import TradeModal from './dashboard/TradeModal';
 import IncomingTradeOffers from './dashboard/IncomingTradeOffers';
@@ -56,8 +55,7 @@ export default function Dashboard() {
         </aside>
         <PlayerList activePlayerId={activePlayerId} onTrade={setTradeTargetId} />
 
-        <section className="center__dashboard__block">
-          <JailPanel />
+        <section className="center__dashboard__block game-dialogs">
           <BuyPrompt tokenArrived={tokenArrived} />
           <TradeModal targetPlayerId={tradeTargetId} onClose={() => setTradeTargetId(false)} />
           <IncomingTradeOffers />

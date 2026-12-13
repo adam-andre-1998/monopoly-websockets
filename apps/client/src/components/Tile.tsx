@@ -3,9 +3,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import './style/Board.css';
 import stateContext from '../internal';
 import displayPositionsContext from '../displayPositionsContext';
-import BackOfCard from './BackOfCard';
-import cardFlipContext from '../cardFlipContext';
-import { tileState } from '@monopoly/shared';
 import type { BoardInitTile } from './BoardInitState';
 import propertyColors from './propertyColors';
 
@@ -13,6 +10,7 @@ interface TileProps {
   initState: BoardInitTile;
   id: number;
   position: string;
+  onOpenDeed?: () => void;
 }
 
 // Renders the tokens of every player currently standing on this tile. Each token
@@ -46,28 +44,8 @@ function PlayerTokens({ tileId }: { tileId: number }) {
   );
 }
 
-function Tile({ initState, id, position }: TileProps) {
+function Tile({ initState, id, position, onOpenDeed }: TileProps) {
   const { state } = useContext(stateContext);
-  const { cardsBack, dispatch } = useContext(cardFlipContext);
-  const hasAssociatedCard = ['normal', 'company', 'railroad'].includes(tileState[id]?.tileType);
-
-  const handleCardClick = () => {
-    if (!hasAssociatedCard) {
-      if (cardsBack.some(card => card.clicked)) {
-        dispatch({
-          type: 'FLIP_CARD',
-          payload: cardsBack.map(card => (card.clicked ? { ...card, clicked: false } : card)),
-        });
-      }
-      return;
-    }
-    const cardsFlipped = cardsBack.map((card, index) => {
-      if (card.clicked) return { ...card, clicked: false };
-      if (index === id) return { ...card, clicked: true };
-      return card;
-    });
-    dispatch({ type: 'FLIP_CARD', payload: cardsFlipped });
-  };
 
   const isOwned = state.loaded
     && Object.prototype.hasOwnProperty.call(state.boardState.ownedProps, id);
@@ -76,9 +54,8 @@ function Tile({ initState, id, position }: TileProps) {
     ? <span className="tile__mortgaged" title="Mortgaged. Collects no rent.">Mortgaged</span>
     : initState.price ? `$${initState.price}` : '';
 
-  if (!cardsBack[id].clicked) {
-    return (
-      <article role="presentation" onClick={handleCardClick} className={`Tile tile${id} ${position}`} id={String(id)}>
+  return (
+      <article className={`Tile tile${id} ${position}`} id={String(id)}>
         {owned
           ? (
             <div
@@ -123,10 +100,11 @@ function Tile({ initState, id, position }: TileProps) {
         {id === 20
           ? <p className="tile__parking-pot">Pot: ${state.boardState.freeParkingPot.toLocaleString()}</p>
           : null}
+        {onOpenDeed && (
+          <button className="tile__open-deed" type="button" onClick={onOpenDeed} aria-label={`View ${initState.streetName} deed`} />
+        )}
       </article>
-    );
-  }
-  return <BackOfCard id={id} handleCardClick={handleCardClick} position={position} />;
+  );
 }
 
 export default Tile;

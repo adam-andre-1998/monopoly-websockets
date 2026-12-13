@@ -15,7 +15,8 @@ export default function Log() {
   }, [state.boardState.logs]);
 
   return (
-    <section className="center__room">
+    <section className="center__room" aria-label="Game activity">
+      <h2 className="game-activity__title">Activity</h2>
       <section ref={scrollRef} className="center__log">
         {state.loaded
           ? state.boardState.logs.map((e, i) => (
