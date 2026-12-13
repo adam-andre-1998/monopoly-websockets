@@ -280,8 +280,13 @@
   cursor: pointer;
 }
 
-.player-card__trade:hover {
+.player-card__trade:hover:not(:disabled) {
   background: #dff1d5;
+}
+
+.player-card__trade:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 @keyframes turn-pulse {
@@ -324,23 +329,21 @@
 .button__start-game--board-corner {
   position: absolute;
   z-index: 60;
-  top: 9.2%;
-  left: 9.2%;
+  top: 0.8rem;
+  left: 0.8rem;
   width: auto;
   margin: 0;
-  padding: 0.4vmin 0.75vmin;
-  border-radius: 0.6vmin;
-  background: rgba(255, 255, 255, 0.94);
-  font-size: 1.2vmin;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--action);
+  border-radius: 0.55rem;
+  background: var(--action);
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 750;
   white-space: nowrap;
 }
 
-.center__dashboard__button__purchase {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 1vmin;
-}
+.button__start-game--board-corner:hover { background: var(--action-hover); }
 
 /* Dimmed backdrop that lifts a modal above the board and focuses attention. */
 .modal__overlay {
@@ -418,14 +421,6 @@
   width: min(90vw, 27rem);
   max-height: 85vh;
   overflow-y: auto;
-}
-
-.opening-roll__overlay.modal__overlay {
-  z-index: 1250;
-}
-
-.winner-overlay.modal__overlay {
-  z-index: 1280;
 }
 
 .winner-standings {

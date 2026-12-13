@@ -28,6 +28,7 @@ export const nextTurn = (state: GameState): void => {
   // A fresh turn always starts before the player has rolled.
   state.boardState.currentPlayer.hasMoved = false;
   state.boardState.currentPlayer.doublesCount = 0;
+  delete state.boardState.slowRoll;
   state.turnInfo = {};
 };
 

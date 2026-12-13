@@ -3,6 +3,7 @@ import { io } from 'socket.io-client';
 import type { GameState } from '@monopoly/shared';
 import Board from './components/Board';
 import JoinForm from './components/JoinForm';
+import GameDialog from './components/GameDialog';
 import stateContext from './internal';
 import type { AppSocket, SocketFunctions } from './types';
 import './App.css';
@@ -16,6 +17,7 @@ const socket: AppSocket = io(socketUrl || undefined);
 const socketFunctions: SocketFunctions = {
   newPlayer: (name, roomId) => socket.emit('new player', name, roomId),
   rollDice: () => socket.emit('roll dice'),
+  slowRoll: (step) => socket.emit('slow roll', step),
   buyProperty: () => socket.emit('buy property', true),
   sendChat: (message) => socket.emit('send chat', message),
   createTradeOffer: (offer) => socket.emit('create trade offer', offer),
@@ -131,15 +133,13 @@ export default function App() {
       <main className="App">
         {playerId ? (
           <>
-            <div className="game-root" inert={paused}><Board roomCode={joinRequest.current?.roomId} /></div>
+            <div className="game-root" inert={paused}><Board roomCode={joinRequest.current?.roomId} paused={paused} /></div>
             {paused && (
-              <div className="modal__overlay pause-overlay">
-                <section className="modal__card" role="status">
-                  <h2>{!seatReady ? 'Reconnecting to your room' : 'Game paused'}</h2>
+              <GameDialog titleId="room-pause-title" className="modal__card--offers" overlayClassName="pause-overlay">
+                  <h2 id="room-pause-title">{!seatReady ? 'Reconnecting to your room' : 'Game paused'}</h2>
                   {seatReady && <p>Waiting for {disconnectedPlayers.join(', ')} to rejoin.</p>}
                   <p>Use the same name and room code to return to your seat.</p>
-                </section>
-              </div>
+              </GameDialog>
             )}
           </>
         ) : <JoinForm onJoin={handleJoin} joining={joining} error={joinError} />}

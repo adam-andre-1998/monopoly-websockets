@@ -1,11 +1,10 @@
 import type { GameState, DiceValue, Die } from '@monopoly/shared';
 import { playerLog, sendToLog } from './text';
 
+export const rollDie = (): Die => Math.floor(Math.random() * 6) + 1;
+
 // Roll two dice server-side (the only source of truth for a roll).
-export const rollDice = (): DiceValue => {
-  const rollOne = (): Die => Math.floor(Math.random() * 6) + 1;
-  return { dice1: rollOne(), dice2: rollOne() };
-};
+export const rollDice = (): DiceValue => ({ dice1: rollDie(), dice2: rollDie() });
 
 // Advance a player `steps` tiles forward. Passing GO pays $200; landing exactly
 // on it with a roll pays $400.

@@ -16,10 +16,12 @@ export default function PlayerList({
 }) {
   const { state, playerId } = useContext(stateContext);
   const canStartTrade = canTakeBoardTurn(state.boardState, playerId);
+  const myLapComplete = typeof playerId === 'string' && state.players[playerId]?.completedFirstLap;
 
   return (
     <section className="center__dashboard__block center__dashboard__block--players">
       <h3 className="center__dashboard__title">Players</h3>
+      {canStartTrade && !myLapComplete && <p>Trading unlocks after your first lap.</p>}
 
       {state.loaded
         ? (
@@ -29,6 +31,10 @@ export default function PlayerList({
                 name, color, accountBalance, isJail, jailRounds, getOutOfJailCards, completedFirstLap,
               } = state.players[player];
               const isCurrent = activePlayerId === player;
+              const tradeEnabled = !!myLapComplete && completedFirstLap;
+              const tradeLabel = tradeEnabled ? `Trade with ${name}`
+                : !myLapComplete ? 'Complete your first lap to trade'
+                  : `${name} must complete their first lap to trade`;
               return (
                 <li
                   key={player}
@@ -77,8 +83,9 @@ export default function PlayerList({
                       <button
                         className="player-card__trade"
                         type="button"
-                        title={`Trade with ${name}`}
-                        aria-label={`Trade with ${name}`}
+                        disabled={!tradeEnabled}
+                        title={tradeLabel}
+                        aria-label={tradeLabel}
                         onClick={() => onTrade(player)}
                       >
                         <span>←</span>

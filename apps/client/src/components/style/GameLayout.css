@@ -26,8 +26,12 @@ button { touch-action: manipulation; }
 
 .game-layout { position: relative; }
 .game-header, .game-navigation, .game-overview, .game-board__inlay,
-.game-activity__title, .dice__start { display: none; }
+.game-activity__title { display: none; }
 .game-actions, .game-dialogs { display: contents; }
+.game-actions .dice__start { display: none; }
+.dice__extra { display: block; }
+.dice__actions { display: flex; justify-content: center; gap: 0.45rem; }
+.die--hidden { visibility: hidden; }
 
 .game-layout > .center {
   position: absolute;
@@ -115,6 +119,77 @@ button { touch-action: manipulation; }
 
 .modal__card h2, .modal__card h3 { line-height: 1.2; }
 .modal__card h2 { font-size: clamp(1.25rem, 3vw, 1.65rem); }
+.modal__card:focus { outline: none; }
+html:has(.modal__card[aria-modal="true"]) { overflow: hidden; }
+.game-dialog__heading { text-align: left; }
+.game-dialog__heading .game-eyebrow { margin-bottom: 0.25rem; }
+.game-dialog__metrics {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.game-dialog__metrics > div {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.55rem 0.35rem;
+  border-radius: 0.55rem;
+  background: var(--paper-muted);
+}
+.game-dialog__metrics span { color: var(--muted); font-size: 0.76rem; }
+.game-dialog__metrics strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.game-dialog__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.game-dialog__buttons > button { flex: 1 1 auto; }
+.game-dialog__hint { color: var(--muted); font-size: 0.86rem; }
+.game-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: left;
+}
+.game-field > .modal__input { width: 100%; }
+.auction-dialog { text-align: left; }
+.auction-dialog__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.55rem; }
+.auction-dialog__form { display: grid; gap: 0.65rem; }
+.auction-dialog__leader { font-size: 0.91rem; }
+.auction-clock {
+  flex: 0 0 auto;
+  min-width: 3rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  background: var(--felt-panel);
+  color: var(--paper);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.auction-clock--short { background: #80521d; color: #fff9ed; }
+.auction-clock__track { height: 0.2rem; border-radius: 999px; overflow: hidden; background: var(--line); }
+.auction-clock__track span { display: block; height: 100%; background: #a56e28; }
+.auction-card-note {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.45rem 0.5rem 0.45rem 0.65rem;
+  border: 1px solid #d9c08a;
+  border-radius: 0.55rem;
+  background: #fff2d5;
+  color: #4e3519;
+  font-size: 0.86rem;
+}
+.auction-card-note button {
+  flex: 0 0 44px;
+  min-height: 44px;
+  align-self: start;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: inherit;
+  font-size: 1.45rem;
+}
+.auction-card-note button:hover { background: #eace92; }
 .modal__section-title, .modal__title { font-size: 1.22rem; }
 .modal__title { margin-bottom: 0.8rem; }
 .modal__card--offers, .trade-response { gap: 0.8rem; }
@@ -134,7 +209,6 @@ button { touch-action: manipulation; }
 .modal__actions, .trade-modal__actions { gap: 0.55rem; align-items: stretch; }
 .modal__actions .modal__input { flex: 1 1 8rem; }
 .modal__card .button__purchase--yes { width: auto; }
-.center__dashboard__button__purchase > button { width: 100%; }
 .opening-roll { width: min(100%, 27rem); }
 .debt-panel { width: min(100%, 36rem); }
 .debt-panel button { min-height: 44px; font-size: 0.88rem; }
@@ -142,7 +216,8 @@ button { touch-action: manipulation; }
 .winner-standings { margin-top: 1rem; }
 
 .trade-modal { width: min(100%, 42rem); padding-top: 1.65rem; }
-.trade-modal__title { padding-inline: 2.5rem; }
+.trade-modal__title { padding-inline-end: 2.65rem; text-align: left; }
+.trade-response, .debt-panel { text-align: left; }
 .trade-modal__close, .card-announcement__close, .deed-dialog__close {
   display: grid;
   place-items: center;
@@ -185,7 +260,7 @@ button { touch-action: manipulation; }
 .trade-modal__actions { margin-top: 0.5rem; }
 .trade-response .modal__actions button { flex: 1; }
 
-.card-announcement {
+.modal__card.card-announcement {
   width: min(calc(100vw - 2rem), 24rem);
   min-height: min(18rem, 82dvh);
   max-height: 88dvh;
@@ -197,8 +272,6 @@ button { touch-action: manipulation; }
 .card-announcement__illustration { width: 3.4rem; height: 3.4rem; margin: 0.8rem 0; font-size: 1.9rem; }
 .card-announcement__message { max-width: 34ch; font-size: 1.08rem; }
 
-.deed-overlay.modal__overlay { z-index: 850; }
-.deed-overlay__backdrop { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; }
 .deed-dialog {
   width: min(100%, 34rem);
   padding: 0;
@@ -262,8 +335,7 @@ button { touch-action: manipulation; }
 
 @media (min-width: 1200px) and (min-height: 681px) {
   .game-layout > .center { border: 1px solid #adc8ac; background: #f7f8eb; }
-  .game-actions .dice, .center__room { border-bottom: 1px solid var(--line); background: transparent; }
-  .game-actions .dice { border-right: 1px solid var(--line); }
+  .game-actions .dice { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); background: transparent; }
   .game-actions .dice__button {
     min-height: 36px;
     padding: 0.45rem 1rem;
@@ -276,11 +348,22 @@ button { touch-action: manipulation; }
   .game-actions .dice__button:disabled { background: #e1e9da; color: var(--muted); }
   .game-activity__title {
     display: block;
-    margin: 0.75rem 0.85rem 0;
+    margin: 0;
     text-align: left;
     font-size: 0.95rem;
   }
-  .center__log { margin-inline: 0.85rem; }
+  .center__room {
+    top: 0.7rem;
+    left: calc(50% + 0.7rem);
+    right: 0.7rem;
+    width: auto;
+    height: calc(35% - 1.4rem);
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--paper);
+  }
+  .center__log { min-height: 0; margin: 0.4rem 0 0; }
 }
 
 @media (max-width: 1199px), (max-height: 680px) {
@@ -456,7 +539,7 @@ button { touch-action: manipulation; }
   .game-actions .dice__cubes { order: -2; gap: 0.35rem; margin: 0; }
   .game-actions .dice__result { order: -1; text-align: left; font-size: 0.82rem; }
   .game-actions .dice__result br { display: none; }
-  .game-actions .dice__result [role="img"] { display: block; font-size: 0.68rem; }
+  .game-actions .dice__extra { display: block; font-size: 0.68rem; }
   .game-actions .dice__button, .game-actions .dice__start {
     display: inline-flex;
     justify-content: center;
@@ -578,7 +661,8 @@ button { touch-action: manipulation; }
     grid-template-columns: minmax(0, 1fr);
     padding-bottom: calc(var(--navigation-height) + 0.9rem);
   }
-  .game-layout:has(.game-actions) { padding-bottom: calc(var(--navigation-height) + 7rem); }
+  .game-layout:has(.game-actions) { padding-bottom: calc(var(--navigation-height) + 8rem); }
+  .game-layout:has(.jail-panel) { padding-bottom: calc(var(--navigation-height) + 11rem); }
   .game-table .game-board { display: none; }
   .game-table[data-view="board"] .game-board { display: block; }
   .game-navigation {
@@ -601,8 +685,11 @@ button { touch-action: manipulation; }
     right: max(var(--game-gutter), env(safe-area-inset-right));
     box-shadow: 0 0.55rem 1.3rem #06150ab0;
   }
-  .game-actions .dice { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .game-actions .dice { grid-template-columns: auto minmax(0, 1fr); }
+  .game-actions .dice__actions { grid-column: 1 / -1; }
+  .game-actions .dice__actions button { flex: 1; }
   .modal__overlay { align-items: flex-end; padding: 0; }
+  .modal__overlay.card-announcement__backdrop { align-items: center; padding: 1rem; }
   .modal__card {
     width: 100%;
     max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top) - 0.5rem));
@@ -620,4 +707,9 @@ button { touch-action: manipulation; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
+}
+
+body:has([aria-modal="true"]) .toast__container {
+  top: max(0.75rem, env(safe-area-inset-top));
+  bottom: auto;
 }

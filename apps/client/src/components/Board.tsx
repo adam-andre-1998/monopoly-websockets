@@ -10,7 +10,6 @@ import Dice from './Dice';
 import Log from './Log';
 import Dashboard from './Dashboard';
 import JailPanel from './dashboard/JailPanel';
-import DeedDialog from './DeedDialog';
 import { canOpenDeed, GameOverview } from './GameViews';
 
 const views = [
@@ -28,7 +27,7 @@ const tilePosition = (index: number): string => {
   return 'tile__vertical--right';
 };
 
-export default function Board({ roomCode }: { roomCode?: string }) {
+export default function Board({ roomCode, paused }: { roomCode?: string; paused: boolean }) {
   const { state, socketFunctions, playerId } = useContext(stateContext);
   const [view, setView] = useState<GameView>('board');
   const [deedId, setDeedId] = useState<number>();
@@ -36,7 +35,6 @@ export default function Board({ roomCode }: { roomCode?: string }) {
   const myPlayer = typeof playerId === 'string' ? state.players[playerId] : undefined;
   const canStart = state.loaded && !!myPlayer && !board.gameStarted && !board.openingRoll;
   const isMyTurn = !!myPlayer && board.gameStarted && !board.winner && board.currentPlayer.id === playerId;
-  const showDeed = deedId !== undefined && !board.auction && !board.pendingDebt && !board.bankruptcyOffer && !board.winner;
 
   const actualPositions = useMemo(() => Object.fromEntries(
     Object.entries(state.players).map(([id, player]) => [id, player.currentTile]),
@@ -73,31 +71,24 @@ export default function Board({ roomCode }: { roomCode?: string }) {
                 ))}
               </LayoutGroup>
               <div className="game-board__inlay" aria-hidden="true" />
-              {canStart && (
-                <button className="button__start-game button__start-game--board-corner" type="button"
-                  onClick={() => socketFunctions.startGame()}>Start game</button>
-              )}
             </section>
           </div>
           <section className="center">
-            {(canStart || isMyTurn) && (
-              <div className="game-actions">
-                {canStart && <button className="game-button game-button--primary dice__start" type="button"
-                  onClick={() => socketFunctions.startGame()}>Start game</button>}
-                {isMyTurn && (
-                  <>
-                    <Dice />
-                    <div className="game-jail"><JailPanel /></div>
-                  </>
-                )}
-              </div>
+            {canStart && (
+              <button className="button__start-game button__start-game--board-corner" type="button"
+                onClick={() => socketFunctions.startGame()}>Start game</button>
             )}
+            <div className="game-actions">
+              {canStart && <button className="game-button game-button--primary dice__start" type="button"
+                onClick={() => socketFunctions.startGame()}>Start game</button>}
+              <Dice isMyTurn={isMyTurn} />
+              {isMyTurn && <div className="game-jail"><JailPanel /></div>}
+            </div>
             <GameOverview />
-            <Log />
-            <Dashboard />
+            <Log activitySelected={view === 'activity'} />
+            <Dashboard paused={paused} deedId={deedId} onCloseDeed={() => setDeedId(undefined)} />
           </section>
         </div>
-        {showDeed && <DeedDialog key={deedId} id={deedId} onClose={() => setDeedId(undefined)} />}
       </div>
     </displayPositionsContext.Provider>
   );

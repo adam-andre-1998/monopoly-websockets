@@ -26,6 +26,7 @@ export interface ClientToServerEvents {
   // The server rolls the dice, moves the player, and resolves the tile it lands
   // on — clients no longer generate dice or drive movement (anti-cheat).
   'roll dice': () => void;
+  'slow roll': (step: 1 | 2) => void;
   'buy property': (payload: boolean) => void;
   'create trade offer': (offer: TradeOfferRequest) => void;
   'accept trade offer': (offerId: string) => void;

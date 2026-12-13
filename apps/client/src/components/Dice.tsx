@@ -2,6 +2,7 @@ import {
   useContext, useEffect, useRef, useState,
 } from 'react';
 import { useReducedMotion } from 'framer-motion';
+import { hasPendingBoardDecision } from '@monopoly/shared';
 import './style/Dice.css';
 import stateContext from '../internal';
 import displayPositionsContext from '../displayPositionsContext';
@@ -33,9 +34,10 @@ interface DieCubeProps {
   value: number;
   spins: number;
   reduced: boolean;
+  hidden?: boolean;
 }
 
-function DieCube({ value, spins, reduced }: DieCubeProps) {
+function DieCube({ value, spins, reduced, hidden }: DieCubeProps) {
   const base = faceRotation[value] ?? faceRotation[1];
   // Extra full turns give the tumble; reduced motion snaps straight to the face.
   const extra = reduced ? 0 : spins * 360;
@@ -44,7 +46,7 @@ function DieCube({ value, spins, reduced }: DieCubeProps) {
     transition: reduced ? 'none' : undefined,
   };
   return (
-    <div className="die">
+    <div className={hidden ? 'die die--hidden' : 'die'}>
       <div className="die__cube" style={cubeStyle}>
         {faceValues.map(face => (
           <div key={face} className={`die__face die__face--${face}`}>
@@ -62,7 +64,7 @@ function DieCube({ value, spins, reduced }: DieCubeProps) {
   );
 }
 
-export default function Dice() {
+export default function Dice({ isMyTurn }: { isMyTurn: boolean }) {
   const { state, socketFunctions, playerId } = useContext(stateContext);
   const displayPositions = useContext(displayPositionsContext);
   const reduced = useReducedMotion() ?? false;
@@ -75,58 +77,57 @@ export default function Dice() {
 
   // The server owns the dice now: rolling, movement and tile resolution all
   // happen server-side, so the client only asks to roll on its turn.
-  const isMyTurn = state.boardState.currentPlayer.id === playerId;
   const me = typeof playerId === 'string' ? state.players[playerId] : undefined;
   const utilityRentPending = state.turnInfo.utilityRentPending === true;
-  const canRoll = state.boardState.gameStarted && isMyTurn
-    && !state.boardState.pendingDebt
-    && !state.boardState.bankruptcyOffer
-    && !state.boardState.auction
-    && !state.boardState.winner
-    && (!state.boardState.currentPlayer.hasMoved || utilityRentPending)
+  const board = state.boardState;
+  const slow = board.slowRoll;
+  const isSlow = !!slow;
+  const canRoll = board.gameStarted && isMyTurn
+    && !hasPendingBoardDecision(board) && !board.winner
+    && (!board.currentPlayer.hasMoved || utilityRentPending)
     && tokensSettled;
 
-  const dice = state.boardState.diceValue;
-  const first = dice.dice1;
+  const dice = board.diceValue;
+  const first = slow?.firstDie ?? dice.dice1;
   const second = dice.dice2;
 
-  // Bump a spin counter whenever a new roll arrives so the cubes always tumble,
-  // even when the same total (or same face) comes up twice in a row.
-  const [spins, setSpins] = useState(0);
-  const previous = useRef('');
+  const [spins, setSpins] = useState({ first: 0, second: 1 });
+  const previous = useRef<{ first: number; second: number; isSlow: boolean } | undefined>(undefined);
   useEffect(() => {
-    const key = `${first}-${second}`;
-    if (key !== previous.current) {
-      previous.current = key;
-      if (first > 0 || second > 0) setSpins(count => count + 1);
+    const last = previous.current;
+    const facesChanged = last?.first !== first || last?.second !== second;
+    const spinFirst = first > 0 && (isSlow ? !last?.isSlow : !last?.isSlow && facesChanged);
+    const spinSecond = second > 0 && !isSlow && (last?.isSlow || facesChanged);
+    previous.current = { first, second, isSlow };
+    if (spinFirst || spinSecond) {
+      setSpins(count => ({
+        first: count.first + Number(spinFirst),
+        second: count.second + Number(spinSecond),
+      }));
     }
-  }, [first, second]);
+  }, [first, second, isSlow]);
 
   return (
-    <>
-      {state.loaded && playerId
-        ? (
-          <section className="dice">
-            <button
-              className="dice__button"
-              type="button"
-              disabled={!canRoll}
-              onClick={() => socketFunctions.rollDice()}
-            >
-              {utilityRentPending ? 'Roll for Utility Rent' : isMyTurn && me?.isJail ? 'Roll for doubles' : 'Roll Dice'}
-            </button>
-            <div className="dice__cubes" aria-hidden="true">
-              <DieCube value={first} spins={spins} reduced={reduced} />
-              <DieCube value={second} spins={spins + 1} reduced={reduced} />
-            </div>
-            <h2 className="dice__result" aria-live="polite">
-              {first + second > 0 ? `Roll: ${first + second}` : 'No roll yet'}
-              <br />
-              {!utilityRentPending && first > 0 && first === second ? <span className="dice__result" role="img" aria-label="emoji">🤩DOUBLE🤩</span> : ''}
-            </h2>
-          </section>
-        )
-        : 'loading...'}
-    </>
+    <section className="dice">
+      <div className="dice__actions">
+        <button className="dice__button" type="button" disabled={!canRoll || isSlow} onClick={socketFunctions.rollDice}>
+          {!isMyTurn ? 'Roll Dice' : !tokensSettled ? 'Moving…' : utilityRentPending
+            ? 'Roll for rent' : me?.isJail ? 'Roll for doubles' : 'Roll Dice'}
+        </button>
+        <button className="dice__button dice__button--slow" type="button"
+          disabled={!canRoll || (isSlow && slow.playerId !== playerId)}
+          onClick={() => socketFunctions.slowRoll(isSlow ? 2 : 1)}>
+          Slow Roll
+        </button>
+      </div>
+      <div className="dice__cubes" aria-hidden="true">
+        <DieCube value={first} spins={spins.first} reduced={reduced} />
+        <DieCube value={second} spins={spins.second} reduced={reduced} hidden={isSlow} />
+      </div>
+      <h2 className="dice__result" aria-live="polite">
+        {isSlow ? `First die: ${first}` : first + second > 0 ? `Last roll: ${first + second}` : 'No roll yet'}
+        {!isSlow && !utilityRentPending && first > 0 && first === second && <span className="dice__extra">Doubles</span>}
+      </h2>
+    </section>
   );
 }

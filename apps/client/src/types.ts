@@ -12,6 +12,7 @@ export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 export interface SocketFunctions {
   newPlayer: (name: string, roomId: string) => void;
   rollDice: () => void;
+  slowRoll: (step: 1 | 2) => void;
   buyProperty: () => void;
   sendChat: (message: string) => void;
   createTradeOffer: (offer: TradeOfferRequest) => void;

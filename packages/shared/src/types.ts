@@ -162,6 +162,7 @@ export interface BoardState {
   currentPlayer: CurrentPlayer;
   logs: string[];
   diceValue: DiceValue;
+  slowRoll?: { playerId: string; firstDie: Die };
   ownedProps: Record<number, OwnedProp>;
   // House-rule cash pot collected from taxes and card penalties.
   freeParkingPot: number;

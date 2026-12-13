@@ -1,4 +1,5 @@
 import { useContext, useState, useEffect } from 'react';
+import { canTakeBoardTurn } from '@monopoly/shared';
 import './style/Dashboard.css';
 import stateContext from '../internal';
 import displayPositionsContext from '../displayPositionsContext';
@@ -11,8 +12,11 @@ import WinnerBanner from './dashboard/WinnerBanner';
 import CardAnnouncement from './dashboard/CardAnnouncement';
 import DebtPanel from './dashboard/DebtPanel';
 import OpeningRollPanel from './dashboard/OpeningRollPanel';
+import DeedDialog from './DeedDialog';
 
-export default function Dashboard() {
+export default function Dashboard({ paused, deedId, onCloseDeed }: {
+  paused: boolean; deedId?: number; onCloseDeed: () => void;
+}) {
   const { state, playerId } = useContext(stateContext);
   const displayPositions = useContext(displayPositionsContext);
 
@@ -36,9 +40,35 @@ export default function Dashboard() {
   const serverActiveId = state.boardState.currentPlayer.id;
   const [activePlayerId, setActivePlayerId] = useState(serverActiveId);
   const [tradeTargetId, setTradeTargetId] = useState<string | false>(false);
+  const [dismissedCardId, setDismissedCardId] = useState<number>();
+  const [openingResultClosed, setOpeningResultClosed] = useState(false);
   useEffect(() => {
     if (tokensSettled) setActivePlayerId(serverActiveId);
   }, [tokensSettled, serverActiveId]);
+
+  const board = state.boardState;
+  const drawnCard = board.drawnCards[0];
+  const card = drawnCard?.id !== dismissedCardId ? drawnCard : undefined;
+  const dismissCard = () => setDismissedCardId(card?.id);
+  const pendingBuy = serverActiveId === playerId && state.turnInfo.canBuyProp;
+  const editTrade = typeof tradeTargetId === 'string' && state.players[tradeTargetId]?.completedFirstLap
+    && myPlayer?.completedFirstLap
+    && canTakeBoardTurn(board, playerId);
+  // Only one dialog owns the controls. A live auction has priority over the
+  // card reveal, so show the card inside the auction while bids are open.
+  const prompt = (() => {
+    if (paused || !state.loaded) return 'paused';
+    if (board.winner) return 'winner';
+    if (board.openingRoll) return 'opening';
+    if (board.auction) return 'auction';
+    if (card) return 'card';
+    if (board.pendingDebt || board.bankruptcyOffer) return 'debt';
+    if (pendingBuy) return tokenArrived ? 'buy' : 'moving';
+    if (board.openingRollResult && !openingResultClosed) return 'opening';
+    if (board.slowRoll) return 'rolling';
+    if (editTrade) return 'trade';
+    return deedId !== undefined ? 'deed' : 'incoming';
+  })();
 
   return (
     <section className="center__dashboard--container">
@@ -56,14 +86,18 @@ export default function Dashboard() {
         <PlayerList activePlayerId={activePlayerId} onTrade={setTradeTargetId} />
 
         <section className="center__dashboard__block game-dialogs">
-          <BuyPrompt tokenArrived={tokenArrived} />
-          <TradeModal targetPlayerId={tradeTargetId} onClose={() => setTradeTargetId(false)} />
-          <IncomingTradeOffers />
-          <AuctionPanel />
-          <OpeningRollPanel />
-          <DebtPanel />
-          <WinnerBanner />
-          <CardAnnouncement />
+          {prompt === 'buy' && <BuyPrompt />}
+          {prompt === 'trade' && <TradeModal targetPlayerId={tradeTargetId} onClose={() => setTradeTargetId(false)} />}
+          <IncomingTradeOffers visible={prompt === 'incoming'} />
+          {prompt === 'auction' && board.auction && (
+            <AuctionPanel key={`${board.auction.tileID}-${board.auction.building?.kind ?? 'deed'}`}
+              auction={board.auction} card={card} onDismissCard={dismissCard} />
+          )}
+          {prompt === 'opening' && <OpeningRollPanel onClose={() => setOpeningResultClosed(true)} />}
+          {prompt === 'debt' && <DebtPanel />}
+          {prompt === 'winner' && <WinnerBanner />}
+          {prompt === 'card' && card && <CardAnnouncement key={card.id} card={card} onDismiss={dismissCard} />}
+          {prompt === 'deed' && deedId !== undefined && <DeedDialog key={deedId} id={deedId} onClose={onCloseDeed} />}
         </section>
       </section>
     </section>

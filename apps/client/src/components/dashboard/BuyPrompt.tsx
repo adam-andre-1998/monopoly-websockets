@@ -1,47 +1,33 @@
 import { useContext } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { tileState } from '@monopoly/shared';
 import stateContext from '../../internal';
-import tileNames from '../BoardInitState';
-import { useModalMotion } from './useModalMotion';
+import GameDialog from '../GameDialog';
+import { formatMoney } from './format';
 
-// Offered to the current player when they land on an unowned property: buy it at
-// list price, or send it to auction. `tokenArrived` lets Dashboard hold the
-// prompt until the player's token has finished walking to the landing tile.
-export default function BuyPrompt({ tokenArrived }: { tokenArrived: boolean }) {
+export default function BuyPrompt() {
   const { state, socketFunctions, playerId } = useContext(stateContext);
-  const { backdropMotion, modalMotion } = useModalMotion();
-  const myPlayer = typeof playerId === 'string' ? state.players[playerId] : undefined;
-
-  const show = state.loaded
-    && state.boardState.currentPlayer.id === playerId
-    && state.turnInfo.canBuyProp
-    && tokenArrived;
+  const player = typeof playerId === 'string' ? state.players[playerId] : undefined;
+  if (!player) return null;
+  const tile = tileState[player.currentTile];
+  const price = tile.price ?? 0;
+  const canAfford = player.accountBalance >= price;
 
   return (
-    <AnimatePresence>
-      {show
-        ? (
-          <motion.div key="buy-modal" className="modal__overlay" {...backdropMotion}>
-            <motion.div className="modal__card" {...modalMotion}>
-              {myPlayer && tileNames[myPlayer.currentTile]
-                ? (
-                  <h3 className="modal__title">
-                    {`Buy ${tileNames[myPlayer.currentTile].streetName} for $${tileNames[myPlayer.currentTile].price}?`}
-                  </h3>
-                )
-                : <h3 className="modal__title">Buy this property?</h3>}
-              <section className="center__dashboard__button__purchase">
-                <button className="button__purchase--yes" type="button" onClick={() => socketFunctions.buyProperty()}>
-                  Buy property
-                </button>
-                <button className="button__purchase--no" type="button" onClick={() => socketFunctions.declineProperty()}>
-                  Auction it instead
-                </button>
-              </section>
-            </motion.div>
-          </motion.div>
-        )
-        : null}
-    </AnimatePresence>
+    <GameDialog titleId="buy-deed-title" className="modal__card--offers">
+      <header className="game-dialog__heading">
+        <p className="game-eyebrow">Unowned property</p>
+        <h2 id="buy-deed-title">{tile.streetName}</h2>
+      </header>
+      <div className="game-dialog__metrics">
+        <div><span>Price</span><strong>{formatMoney(price)}</strong></div>
+        <div><span>Your cash</span><strong>{formatMoney(player.accountBalance)}</strong></div>
+      </div>
+      {!canAfford && <p className="game-dialog__hint">You can send this property to auction.</p>}
+      <div className="game-dialog__buttons">
+        <button className="game-button game-button--quiet" type="button" onClick={socketFunctions.declineProperty}>Send to auction</button>
+        <button className="game-button game-button--primary" type="button" disabled={!canAfford}
+          onClick={socketFunctions.buyProperty}>Buy for {formatMoney(price)}</button>
+      </div>
+    </GameDialog>
   );
 }

@@ -1,5 +1,5 @@
 import {
-  getPropertyGroup, mortgageAmount, mortgageFee, tileState, unmortgageAmount, type GameState,
+  getPropertyGroup, hasPendingBoardDecision, mortgageAmount, mortgageFee, tileState, unmortgageAmount, type GameState,
 } from '@monopoly/shared';
 import { startAuction } from './auction';
 import { playerLog, propertyLog, sendToLog } from './text';
@@ -24,7 +24,7 @@ export const takeReturnedCards = (state: GameState): Array<'chance' | 'chest'> =
 };
 
 export const turnIsBlocked = (state: GameState): boolean =>
-  !!(state.boardState.pendingDebt || state.boardState.bankruptcyOffer || state.boardState.auction);
+  hasPendingBoardDecision(state.boardState) || !!state.boardState.slowRoll;
 
 const assetsFor = (state: GameState, playerId: string) =>
   Object.entries(state.boardState.ownedProps)

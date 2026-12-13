@@ -1,121 +1,106 @@
 import { useContext, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { tileState } from '@monopoly/shared';
+import { tileState, type Auction, type DrawnCard } from '@monopoly/shared';
 import stateContext from '../../internal';
-import { useModalMotion } from './useModalMotion';
+import GameDialog from '../GameDialog';
+import { cardDeckLabel } from './CardAnnouncement';
 import { formatMoney } from './format';
 
-// Live auction modal: shows the tile, list price, leading bid and countdown.
-// Eligible players get a bid form (and a "No bid" pass); everyone else watches.
-export default function AuctionPanel() {
-  const { state, socketFunctions, playerId } = useContext(stateContext);
-  const { backdropMotion, modalMotion } = useModalMotion();
-  const [bidInput, setBidInput] = useState(0);
-  const [tileInput, setTileInput] = useState<number>();
+interface AuctionPanelProps {
+  auction: Auction;
+  card?: DrawnCard;
+  onDismissCard: () => void;
+}
 
-  const { auction } = state.boardState;
+export default function AuctionPanel({ auction, card, onDismissCard }: AuctionPanelProps) {
+  const { state, socketFunctions, playerId } = useContext(stateContext);
+  const [bidInput, setBidInput] = useState('');
+  const [tileInput, setTileInput] = useState<number>();
   const bidder = typeof playerId === 'string' ? state.players[playerId] : undefined;
-  const eligible = typeof playerId === 'string' && auction?.active.includes(playerId);
-  const building = auction?.building;
+  const eligible = typeof playerId === 'string' && auction.active.includes(playerId);
+  const building = auction.building;
   const targets = building && typeof playerId === 'string' ? building.eligibleTiles[playerId] ?? [] : [];
   const buildingTile = tileInput !== undefined && targets.includes(tileInput) ? tileInput : targets[0];
-  const awaitingBid = !!building && building.requestedBy === playerId && auction?.highestBid === 0;
+  const awaitingBid = !!building && building.requestedBy === playerId && auction.highestBid === 0;
   const leadingTile = building?.highestBidTile !== undefined ? tileState[building.highestBidTile] : undefined;
-  const minimumBid = auction
-    ? auction.highestBid > 0
-      ? auction.highestBid + 10
-      : Math.ceil(auction.price / 2)
-    : 0;
-  const canBid = !!bidder
-    && !awaitingBid
-    && (!building || buildingTile !== undefined)
-    && bidInput >= minimumBid
-    && bidInput <= bidder.accountBalance;
+  const minimumBid = auction.highestBid > 0 ? auction.highestBid + 10 : Math.ceil(auction.price / 2);
+  const bid = bidInput.trim() === '' ? minimumBid : Number(bidInput);
+  const validAmount = Number.isSafeInteger(bid) && bid >= minimumBid;
+  const canAfford = !!bidder && bid <= bidder.accountBalance;
+  const canBid = eligible && !awaitingBid && validAmount && canAfford && (!building || buildingTile !== undefined);
+  const isLeading = auction.highestBidder === playerId;
+  const hasPassed = typeof playerId === 'string' && auction.passed.includes(playerId);
 
   return (
-    <AnimatePresence>
-      {state.loaded && auction
-        ? (
-          <motion.div key="auction-modal" className="modal__overlay" {...backdropMotion}>
-            <motion.div className="modal__card modal__card--offers" {...modalMotion}>
-              <h3 className="modal__section-title">
-                {building ? `Last ${building.kind}` : `Auction: ${auction.tileName}`}
-              </h3>
-              <p>{building
-                ? `Requested for ${auction.tileName} at ${formatMoney(auction.price)}`
-                : `List price: ${formatMoney(auction.price)}`}</p>
-              <p>{`Minimum bid: ${formatMoney(minimumBid)}`}</p>
-              <p>
-                {auction.highestBidder
-                  ? `Highest bid: ${formatMoney(auction.highestBid)} by ${auction.highestBidderName}${leadingTile ? ` for ${leadingTile.streetName}` : ''}`
-                  : 'No bids yet'}
-              </p>
-              <p>{`Closes in: ${auction.timer}s`}</p>
-              {awaitingBid
-                ? <p>If nobody bids, you’ll buy it for {formatMoney(auction.price)}.</p>
-                : bidder && eligible
-                ? (
-                  <>
-                    <p>{`Your balance: ${formatMoney(bidder.accountBalance)}`}</p>
-                    {building && (
-                      <label>
-                        Build on{' '}
-                        <select value={buildingTile} onChange={e => setTileInput(Number(e.target.value))}>
-                          {targets.map(id => <option key={id} value={id}>{tileState[id].streetName}</option>)}
-                        </select>
-                      </label>
-                    )}
-                    <form
-                      className="modal__actions"
-                      onSubmit={e => {
-                        e.preventDefault();
-                        if (!canBid) return;
-                        socketFunctions.placeBid(bidInput, buildingTile);
-                        setBidInput(0);
-                      }}
-                    >
-                      <input
-                        className="modal__input"
-                        type="number"
-                        min={minimumBid}
-                        max={bidder.accountBalance}
-                        value={bidInput || ''}
-                        onChange={e => setBidInput(parseInt(e.target.value, 10) || 0)}
-                        placeholder="Your bid"
-                      />
-                      <button
-                        className="modal__button--yes"
-                        type="submit"
-                        disabled={!canBid}
-                      >
-                        Bid
-                      </button>
-                    </form>
-                    {auction.highestBidder === playerId
-                      ? <p>You have the leading bid.</p>
-                      : auction.passed.includes(playerId as string)
-                        ? <p>You declined — place a bid to rejoin.</p>
-                        : (
-                          <button
-                            className="modal__button--no"
-                            type="button"
-                            title="Decline to bid for now (a new bid re-opens the floor)"
-                            onClick={() => socketFunctions.passBid()}
-                          >
-                            No bid
-                          </button>
-                        )}
-                  </>
-                )
-                : bidder && auction.initiatorId === playerId
-                  ? <p>You started this auction and can&apos;t bid on it.</p>
-                  : bidder && !bidder.completedFirstLap
-                    ? <p>Complete your first lap to bid.</p>
-                    : <p>You&apos;re watching this auction.</p>}
-            </motion.div>
-          </motion.div>
-        )
-        : null}
-    </AnimatePresence>
+    <GameDialog titleId="auction-title" className="modal__card--offers auction-dialog">
+      <header className="game-dialog__heading auction-dialog__header">
+        <div>
+          <p className="game-eyebrow">{building ? 'Building auction' : 'Property auction'}</p>
+          <h2 id="auction-title">{building ? `Last ${building.kind}` : auction.tileName}</h2>
+        </div>
+        <span className={`auction-clock${auction.timer <= 5 ? ' auction-clock--short' : ''}`}
+          role="timer" aria-label={`${auction.timer} seconds remaining`}>{auction.timer}s</span>
+      </header>
+      <div className="auction-clock__track" aria-hidden="true">
+        <span style={{ width: `${Math.min(100, (auction.timer / 15) * 100)}%` }} />
+      </div>
+      {card && (
+        <aside className="auction-card-note" aria-label="Card drawn">
+          <div><b>{cardDeckLabel(card)}</b><p>{card.message}</p></div>
+          <button type="button" aria-label="Close card" onClick={onDismissCard}>×</button>
+        </aside>
+      )}
+      <div className="game-dialog__metrics">
+        <div><span>List price</span><strong>{formatMoney(auction.price)}</strong></div>
+        <div><span>Next bid</span><strong>{formatMoney(minimumBid)}</strong></div>
+        {bidder && eligible && <div><span>Your cash</span><strong>{formatMoney(bidder.accountBalance)}</strong></div>}
+      </div>
+      <p className="auction-dialog__leader" aria-live="polite">
+        {auction.highestBidder
+          ? isLeading
+            ? `You’re leading at ${formatMoney(auction.highestBid)}${leadingTile ? ` for ${leadingTile.streetName}` : ''}.`
+            : `${auction.highestBidderName} leads at ${formatMoney(auction.highestBid)}${leadingTile ? ` for ${leadingTile.streetName}` : ''}.`
+          : building ? `Requested for ${auction.tileName}. No bids yet.` : 'No bids yet.'}
+      </p>
+      {awaitingBid ? (
+        <p className="game-dialog__hint">If nobody bids, you’ll buy it for {formatMoney(auction.price)}.</p>
+      ) : bidder && eligible ? (
+        <form className="auction-dialog__form" onSubmit={event => {
+          event.preventDefault();
+          if (canBid) {
+            socketFunctions.placeBid(bid, buildingTile);
+            setBidInput('');
+          }
+        }}>
+          {building && (
+            <label className="game-field">
+              <span>Build on</span>
+              <select value={buildingTile} onChange={event => setTileInput(Number(event.target.value))}>
+                {targets.map(id => <option key={id} value={id}>{tileState[id].streetName}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="game-field">
+            <span>Your bid</span>
+            <input className="modal__input" type="number" inputMode="numeric" min={minimumBid} max={bidder.accountBalance}
+              value={bidInput} onChange={event => setBidInput(event.target.value)} placeholder={String(minimumBid)} />
+          </label>
+          {!validAmount && <p className="game-dialog__hint">Enter at least {formatMoney(minimumBid)} in whole dollars.</p>}
+          {validAmount && !canAfford && <p className="game-dialog__hint">You don’t have enough cash for this bid.</p>}
+          {hasPassed && <p className="game-dialog__hint">You passed. You can still bid while the auction is open.</p>}
+          <div className="game-dialog__buttons">
+            {!isLeading && !hasPassed && <button className="game-button game-button--quiet" type="button" onClick={socketFunctions.passBid}>Pass</button>}
+            <button className="game-button game-button--primary" type="submit" disabled={!canBid}>
+              {canBid ? `Bid ${formatMoney(bid)}` : 'Place bid'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <p className="game-dialog__hint">
+          {bidder && auction.initiatorId === playerId ? 'You sent this deed to auction.'
+            : bidder && !bidder.completedFirstLap ? 'Complete your first lap to bid.'
+              : 'You’re watching this auction.'}
+        </p>
+      )}
+    </GameDialog>
   );
 }

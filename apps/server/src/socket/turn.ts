@@ -1,4 +1,4 @@
-import { tileState } from '@monopoly/shared';
+import { hasPendingBoardDecision, tileState } from '@monopoly/shared';
 import {
   sendToLog,
   nextTurn,
@@ -14,6 +14,7 @@ import { drawRoomCard, getActionRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { chargeDebts, turnIsBlocked } from '../game/debt';
 import { beginOpeningRoll, rollForTurnOrder } from '../game/openingRoll';
+import { rollDie } from '../game/dice';
 import { publishResolution } from './auction';
 
 export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
@@ -36,7 +37,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
 
   // Roll the dice (server-authoritative). The server generates the dice, moves
   // the player, and resolves the landed tile — the client only asks to roll.
-  socket.on('roll dice', () => {
+  const playRoll = (mode: 'normal' | 'first' | 'second'): void => {
     const playerId = socket.data.playerId;
     const room = getActionRoom(socket.data);
     if (!room || !playerId) return;
@@ -47,12 +48,21 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     // the one case where a player may roll again after moving this turn.
     if (!player) return;
     if (!state.boardState.gameStarted) return;
-    if (state.boardState.winner || turnIsBlocked(state)) return;
+    if (state.boardState.winner || hasPendingBoardDecision(state.boardState)) return;
     if (state.boardState.currentPlayer.id !== id) return;
     const utilityRentPending = state.turnInfo.utilityRentPending === true;
     if (state.boardState.currentPlayer.hasMoved && !utilityRentPending) return;
 
-    const dice = rollDice();
+    const pending = state.boardState.slowRoll;
+    if ((mode === 'second') !== !!pending || (pending && pending.playerId !== id)) return;
+    if (mode === 'first') {
+      state.boardState.slowRoll = { playerId: id, firstDie: rollDie() };
+      io.to(room.id).emit('update', state);
+      return;
+    }
+
+    const dice = pending ? { dice1: pending.firstDie, dice2: rollDie() } : rollDice();
+    delete state.boardState.slowRoll;
     const diceResult = dice.dice1 + dice.dice2;
 
     if (utilityRentPending) {
@@ -103,6 +113,11 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     movePlayer(state, id, diceResult);
     resolveTile(state, id, diceResult, deck => drawRoomCard(room, deck));
     publishResolution(io, room);
+  };
+
+  socket.on('roll dice', () => playRoll('normal'));
+  socket.on('slow roll', step => {
+    if (step === 1 || step === 2) playRoll(step === 1 ? 'first' : 'second');
   });
 
   // Buy the property the player is standing on. Only the current player may buy,
