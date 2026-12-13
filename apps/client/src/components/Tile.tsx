@@ -5,6 +5,7 @@ import stateContext from '../internal';
 import displayPositionsContext from '../displayPositionsContext';
 import BackOfCard from './BackOfCard';
 import cardFlipContext from '../cardFlipContext';
+import { tileState } from '@monopoly/shared';
 import type { BoardInitTile } from './BoardInitState';
 import propertyColors from './propertyColors';
 
@@ -48,8 +49,18 @@ function PlayerTokens({ tileId }: { tileId: number }) {
 function Tile({ initState, id, position }: TileProps) {
   const { state } = useContext(stateContext);
   const { cardsBack, dispatch } = useContext(cardFlipContext);
+  const hasAssociatedCard = ['normal', 'company', 'railroad'].includes(tileState[id]?.tileType);
 
   const handleCardClick = () => {
+    if (!hasAssociatedCard) {
+      if (cardsBack.some(card => card.clicked)) {
+        dispatch({
+          type: 'FLIP_CARD',
+          payload: cardsBack.map(card => (card.clicked ? { ...card, clicked: false } : card)),
+        });
+      }
+      return;
+    }
     const cardsFlipped = cardsBack.map((card, index) => {
       if (card.clicked) return { ...card, clicked: false };
       if (index === id) return { ...card, clicked: true };
@@ -109,6 +120,9 @@ function Tile({ initState, id, position }: TileProps) {
               <p className="tile__special--price">{initState.price ? `$${initState.price}` : ''}</p>
             </div>
           )}
+        {id === 20
+          ? <p className="tile__parking-pot">Pot: ${state.boardState.freeParkingPot.toLocaleString()}</p>
+          : null}
       </article>
     );
   }

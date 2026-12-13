@@ -43,6 +43,11 @@ export default function Dashboard() {
     <section className="center__dashboard--container">
       <section className="center__dashboard">
         <article className="center__dashboard--img" aria-hidden="true" />
+        <aside className="center__building-bank" aria-label={`Bank supply: ${state.boardState.housesAvailable} houses and ${state.boardState.hotelsAvailable} hotels available`}>
+          <span className="center__building-bank-title">Bank supply</span>
+          <span className="center__building-bank-item"><span aria-hidden="true">🏠</span> {state.boardState.housesAvailable} houses</span>
+          <span className="center__building-bank-item"><span aria-hidden="true">🏨</span> {state.boardState.hotelsAvailable} hotels</span>
+        </aside>
         <PlayerList activePlayerId={activePlayerId} onTrade={setTradeTargetId} />
 
         <section className="center__dashboard__block">

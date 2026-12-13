@@ -117,7 +117,7 @@ const tileState: Tile[] = [
     color: 'orange',
     price: 180,
     rent: 14,
-    rentTiers: [70, 200, 550, 700, 900],
+    rentTiers: [70, 200, 550, 750, 950],
     houseCost: 100,
   },
   {
@@ -130,7 +130,7 @@ const tileState: Tile[] = [
     color: 'orange',
     price: 180,
     rent: 14,
-    rentTiers: [70, 200, 550, 700, 900],
+    rentTiers: [70, 200, 550, 750, 950],
     houseCost: 100,
   },
   {

@@ -30,6 +30,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const minGroupHouses = groupHouses.length ? Math.min(...groupHouses) : 0;
   const maxGroupHouses = groupHouses.length ? Math.max(...groupHouses) : 0;
   const groupHasMortgage = !!group && group.some(t => state.boardState.ownedProps[t]?.mortgaged);
+  const groupHasBuildings = groupHouses.some(count => count > 0);
   const myBalance = typeof playerId === 'string' ? state.players[playerId]?.accountBalance ?? 0 : 0;
   const houseCost = tile?.houseCost ?? 0;
   const houses = owned?.houses ?? 0;
@@ -38,27 +39,32 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const unmortgageCost = Math.ceil(((tile?.price ?? 0) / 2) * 1.1);
 
   const canBuild = isStreet && ownsGroup && !groupHasMortgage && !isMortgaged
-    && houses < 5 && houses === minGroupHouses && myBalance >= houseCost;
-  const canSellHouse = isStreet && houses > 0 && houses === maxGroupHouses;
-  const canMortgage = !isMortgaged && houses === 0;
+    && houses < 5 && houses === minGroupHouses && myBalance >= houseCost
+    && (houses === 4 ? state.boardState.hotelsAvailable > 0 : state.boardState.housesAvailable > 0);
+  const canSellHouse = isStreet && houses > 0 && houses === maxGroupHouses
+    && (houses !== 5 || state.boardState.housesAvailable >= 4);
+  const canMortgage = !isMortgaged && houses === 0 && !groupHasBuildings;
   const canUnmortgage = isMortgaged && myBalance >= unmortgageCost;
 
   const buildTitle = (() => {
-    if (canBuild) return `Build a house ($${houseCost})`;
+    if (canBuild) return houses === 4 ? `Build a hotel ($${houseCost})` : `Build a house ($${houseCost})`;
     if (!ownsGroup) return 'Own the whole colour group to build';
     if (groupHasMortgage || isMortgaged) return 'Unmortgage the group first';
     if (houses >= 5) return 'Already has a hotel';
     if (houses !== minGroupHouses) return 'Build evenly across the group first';
+    if (houses === 4 && state.boardState.hotelsAvailable < 1) return 'No hotels left in the bank';
+    if (houses < 4 && state.boardState.housesAvailable < 1) return 'No houses left in the bank';
     return `Can't afford a house ($${houseCost})`;
   })();
   const sellHouseTitle = (() => {
-    if (canSellHouse) return 'Sell a house';
+    if (canSellHouse) return houses === 5 ? 'Sell the hotel' : 'Sell a house';
+    if (houses === 5 && state.boardState.housesAvailable < 4) return 'Wait for 4 houses to return to the bank before selling this hotel';
     if (houses === 0) return 'No houses to sell';
     return 'Sell from the most-built property first';
   })();
   const mortgageTitle = (() => {
     if (canMortgage) return `Mortgage for $${mortgageValue}`;
-    if (houses > 0) return 'Sell all houses in the group first';
+    if (groupHasBuildings) return 'Sell all buildings in the colour group first';
     return 'Already mortgaged';
   })();
   const unmortgageTitle = canUnmortgage
@@ -87,6 +93,12 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
           <p className="tile-back__price">{backOfCard.price ? `Price: $${backOfCard.price}` : ''}</p>
           <p className="tile-back__rent">{backOfCard.rent ? `Rent: $${backOfCard.rent}` : ''}</p>
         </section>
+        {isStreet && group?.length
+          ? <p className="tile-back__monopoly-rent">Complete set, unimproved: ${((tile.rent ?? 0) * 2)} rent</p>
+          : null}
+        {backOfCard.houseCost
+          ? <p className="tile-back__building-cost">House: ${backOfCard.houseCost} · Hotel: ${backOfCard.houseCost} (trade in 4 houses)</p>
+          : null}
         <p className="tile-back__line" />
         <section className="tile-back__details--wrapper">
           <p className="tile-back__details">{backOfCard.details1 && backOfCard.details1.includes('$') ? `${backOfCard.details1.split('$')[0]}` : backOfCard.details1}</p>
@@ -103,6 +115,10 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
         <section className="tile-back__details--wrapper">
           <p className="tile-back__details">{backOfCard.details4 ? `${backOfCard.details4.split('$')[0]}` : ''}</p>
           <span className="tile-back__details--price">{backOfCard.details4 ? `$${backOfCard.details4.split('$')[1]}` : ''}</span>
+        </section>
+        <section className="tile-back__details--wrapper">
+          <p className="tile-back__details">{backOfCard.details5 ? `${backOfCard.details5.split('$')[0]}` : ''}</p>
+          <span className="tile-back__details--price">{backOfCard.details5 ? `$${backOfCard.details5.split('$')[1]}` : ''}</span>
         </section>
         {owned?.mortgaged
           ? <p className="tile-back__mortgaged">MORTGAGED</p>
@@ -121,7 +137,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
                   ? (
                     <>
                       <button type="button" disabled={!canBuild} title={buildTitle} onClick={e => { e.stopPropagation(); socketFunctions.buildHouse(id); }} className="tile-back__button">Build</button>
-                      <button type="button" disabled={!canSellHouse} title={sellHouseTitle} onClick={e => { e.stopPropagation(); socketFunctions.sellHouse(id); }} className="tile-back__button">Sell&nbsp;house</button>
+                      <button type="button" disabled={!canSellHouse} title={sellHouseTitle} onClick={e => { e.stopPropagation(); socketFunctions.sellHouse(id); }} className="tile-back__button">{houses === 5 ? 'Sell hotel' : 'Sell house'}</button>
                     </>
                   )
                   : null}

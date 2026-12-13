@@ -118,7 +118,7 @@ const initialState: BoardInitTile[] = [
     houses: 0,
   },
   {
-    streetName: '',
+    streetName: 'Free Parking',
   },
   {
     streetName: 'Kentucky Avenue',

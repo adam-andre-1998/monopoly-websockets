@@ -38,7 +38,10 @@ export const applyCard = (state: GameState, playerId: string, card: GameCard): v
   if (!player) return;
 
   if (card.reward) player.accountBalance += card.reward;
-  if (card.penalty) player.accountBalance -= card.penalty;
+  if (card.penalty) {
+    player.accountBalance -= card.penalty;
+    state.boardState.freeParkingPot += card.penalty;
+  }
 
   if (typeof card.collectFromEachPlayer === 'number') {
     const amount = card.collectFromEachPlayer;
@@ -104,9 +107,20 @@ export const resolveTile = (state: GameState, playerId: string, _diceResult: num
       break;
     case 'expense':
       player.accountBalance -= rent;
+      state.boardState.freeParkingPot += rent;
       sendToLog(state, `${playerLog(player)} paid $${rent} in taxes.`);
       finishTurn(state, playerId);
       break;
+    case 'parking': {
+      const payout = state.boardState.freeParkingPot;
+      if (payout > 0) {
+        player.accountBalance += payout;
+        state.boardState.freeParkingPot = 0;
+        sendToLog(state, `${playerLog(player)} collected $${payout} from Free Parking.`);
+      }
+      finishTurn(state, playerId);
+      break;
+    }
     case 'railroad':
       checkOwned(state, playerId, currentTile, () => {
         const ownerId = state.boardState.ownedProps[currentTile].id;

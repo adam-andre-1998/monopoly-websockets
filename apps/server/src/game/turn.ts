@@ -31,6 +31,9 @@ export const checkBalance = (state: GameState, advanceTurn?: boolean): void => {
       if (advanceTurn) nextTurn(state);
       for (let i = 0; i < 40; i++) {
         if (state.boardState.ownedProps[i] && state.boardState.ownedProps[i].id === e) {
+          const buildings = state.boardState.ownedProps[i].houses;
+          if (buildings === 5) state.boardState.hotelsAvailable += 1;
+          else state.boardState.housesAvailable += buildings;
           delete state.boardState.ownedProps[i];
         }
       }

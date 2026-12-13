@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { GameState, Player } from '@monopoly/shared';
+import { colorGroups, tileState, type GameState, type Player } from '@monopoly/shared';
 import {
   sanitizeName,
   escapeHtml,
@@ -44,6 +44,9 @@ const makeState = (): GameState => ({
     logs: [],
     diceValue: { dice1: 0, dice2: 0 },
     ownedProps: {},
+    freeParkingPot: 0,
+    housesAvailable: 32,
+    hotelsAvailable: 12,
     drawnCards: [],
     nextCardId: 1,
     winner: null,
@@ -75,6 +78,31 @@ const own = (
 
 // Brown group is tiles 1 and 3 (Mediterranean Avenue / Baltic Avenue), houseCost 50.
 const BROWN = [1, 3];
+
+const STANDARD_STREET_RENTS: Array<{ tile: number; base: number; tiers: number[] }> = [
+  { tile: 1, base: 2, tiers: [10, 30, 90, 160, 250] },
+  { tile: 3, base: 4, tiers: [20, 60, 180, 320, 450] },
+  { tile: 6, base: 6, tiers: [30, 90, 270, 400, 550] },
+  { tile: 8, base: 6, tiers: [30, 90, 270, 400, 550] },
+  { tile: 9, base: 8, tiers: [40, 100, 300, 450, 600] },
+  { tile: 11, base: 10, tiers: [50, 150, 450, 625, 750] },
+  { tile: 13, base: 10, tiers: [50, 150, 450, 625, 750] },
+  { tile: 14, base: 12, tiers: [60, 180, 500, 700, 900] },
+  { tile: 16, base: 14, tiers: [70, 200, 550, 750, 950] },
+  { tile: 18, base: 14, tiers: [70, 200, 550, 750, 950] },
+  { tile: 19, base: 16, tiers: [80, 220, 600, 800, 1000] },
+  { tile: 21, base: 18, tiers: [90, 250, 700, 875, 1050] },
+  { tile: 23, base: 18, tiers: [90, 250, 700, 875, 1050] },
+  { tile: 24, base: 20, tiers: [100, 300, 750, 925, 1100] },
+  { tile: 26, base: 22, tiers: [110, 330, 800, 975, 1150] },
+  { tile: 27, base: 22, tiers: [110, 330, 800, 975, 1150] },
+  { tile: 29, base: 24, tiers: [120, 360, 850, 1025, 1200] },
+  { tile: 31, base: 26, tiers: [130, 390, 900, 1100, 1275] },
+  { tile: 32, base: 26, tiers: [130, 390, 900, 1100, 1275] },
+  { tile: 34, base: 28, tiers: [150, 450, 1000, 1200, 1400] },
+  { tile: 37, base: 35, tiers: [175, 500, 1100, 1300, 1500] },
+  { tile: 39, base: 50, tiers: [200, 600, 1400, 1700, 2000] },
+];
 
 describe('sanitizeName / escapeHtml', () => {
   it('strips markup characters and trims', () => {
@@ -119,6 +147,21 @@ describe('movePlayer', () => {
 });
 
 describe('ownsFullGroup / streetRent', () => {
+  it('matches the standard Monopoly rent schedule for every street', () => {
+    STANDARD_STREET_RENTS.forEach(({ tile, base, tiers }) => {
+      const state = makeState();
+      addPlayer(state, 'p1');
+      const group = colorGroups[tileState[tile].color ?? ''];
+      group.forEach(groupTile => own(state, groupTile, 'p1'));
+
+      expect(streetRent(state, tile), `${tileState[tile].streetName} monopoly rent`).toBe(base * 2);
+      tiers.forEach((rent, index) => {
+        state.boardState.ownedProps[tile].houses = index + 1;
+        expect(streetRent(state, tile), `${tileState[tile].streetName} with ${index + 1} buildings`).toBe(rent);
+      });
+    });
+  });
+
   it('reports a monopoly only when every tile in the group is owned', () => {
     const state = makeState();
     addPlayer(state, 'p1');
@@ -167,6 +210,7 @@ describe('buildHouse', () => {
 
     buildHouse(state, 'p1', 1);
     expect(state.boardState.ownedProps[1].houses).toBe(1);
+    expect(state.boardState.housesAvailable).toBe(31);
     expect(state.players.p1.accountBalance).toBe(950);
 
     // Tile 1 is now ahead of tile 3, so building on it again is blocked.
@@ -176,6 +220,7 @@ describe('buildHouse', () => {
     // Building on the lagging tile is allowed.
     buildHouse(state, 'p1', 3);
     expect(state.boardState.ownedProps[3].houses).toBe(1);
+    expect(state.boardState.housesAvailable).toBe(30);
   });
 
   it('refuses to build without a full-group monopoly', () => {
@@ -204,6 +249,32 @@ describe('buildHouse', () => {
     expect(state.boardState.ownedProps[1].houses).toBe(5);
     expect(state.players.p1.accountBalance).toBe(40);
   });
+
+  it('trades four bank houses for a hotel at the same building cost', () => {
+    const state = makeState();
+    addPlayer(state, 'p1', { accountBalance: 1000 });
+    BROWN.forEach((t) => own(state, t, 'p1', { houses: 4 }));
+    state.boardState.housesAvailable = 24;
+
+    buildHouse(state, 'p1', 1);
+
+    expect(state.boardState.ownedProps[1].houses).toBe(5);
+    expect(state.boardState.housesAvailable).toBe(28);
+    expect(state.boardState.hotelsAvailable).toBe(11);
+    expect(state.players.p1.accountBalance).toBe(950);
+  });
+
+  it('cannot build when the bank has no houses or hotels', () => {
+    const state = makeState();
+    addPlayer(state, 'p1', { accountBalance: 1000 });
+    BROWN.forEach((t) => own(state, t, 'p1'));
+    state.boardState.housesAvailable = 0;
+
+    buildHouse(state, 'p1', 1);
+
+    expect(state.boardState.ownedProps[1].houses).toBe(0);
+    expect(state.players.p1.accountBalance).toBe(1000);
+  });
 });
 
 describe('sellHouse', () => {
@@ -222,6 +293,21 @@ describe('sellHouse', () => {
     own(state, 1, 'p1', { houses: 2 });
     sellHouse(state, 'p1', 3);
     expect(state.boardState.ownedProps[3].houses).toBe(1);
+  });
+
+  it('exchanges a sold hotel for four bank houses and returns the hotel', () => {
+    const state = makeState();
+    addPlayer(state, 'p1', { accountBalance: 0 });
+    own(state, 1, 'p1', { houses: 5 });
+    own(state, 3, 'p1', { houses: 4 });
+    state.boardState.housesAvailable = 24;
+
+    sellHouse(state, 'p1', 1);
+
+    expect(state.boardState.ownedProps[1].houses).toBe(4);
+    expect(state.boardState.housesAvailable).toBe(20);
+    expect(state.boardState.hotelsAvailable).toBe(13);
+    expect(state.players.p1.accountBalance).toBe(25);
   });
 });
 

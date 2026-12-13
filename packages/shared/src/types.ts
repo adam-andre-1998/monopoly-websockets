@@ -123,6 +123,11 @@ export interface BoardState {
   logs: string[];
   diceValue: DiceValue;
   ownedProps: Record<number, OwnedProp>;
+  // House-rule cash pot collected from taxes and card penalties.
+  freeParkingPot: number;
+  // Physical building supply in the bank (standard Monopoly: 32 houses, 12 hotels).
+  housesAvailable: number;
+  hotelsAvailable: number;
   drawnCards: DrawnCard[];
   nextCardId: number;
   // Set once a single player remains; drives the win screen.

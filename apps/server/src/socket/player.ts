@@ -57,6 +57,9 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       delete state.players[socket.id];
       for (let i = 0; i < 40; i++) {
         if (state.boardState.ownedProps[i] && state.boardState.ownedProps[i].id === socket.id) {
+          const buildings = state.boardState.ownedProps[i].houses;
+          if (buildings === 5) state.boardState.hotelsAvailable += 1;
+          else state.boardState.housesAvailable += buildings;
           delete state.boardState.ownedProps[i];
         }
       }

@@ -70,6 +70,18 @@
   font-size: 1vmin;
 }
 
+.tile-back__building-cost {
+  margin: 0.1vmin 0 0.4vmin;
+  font-size: 0.95vmin;
+  font-weight: 700;
+}
+
+.tile-back__monopoly-rent {
+  margin: 0 0 0.25vmin;
+  font-size: 0.9vmin;
+  font-weight: 700;
+}
+
 .tile-back__price {
   margin-right: 0.5vmin;
 }

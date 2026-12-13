@@ -30,6 +30,8 @@ export const buildHouse = (state: GameState, playerId: string, tileID: number): 
   if (tile.tileType !== 'normal' || !tile.houseCost || !tile.rentTiers) return;
   if (!ownsFullGroup(state, playerId, tile.color ?? '')) return;
   if (owned.houses >= 5) return;
+  const buildingHotel = owned.houses === 4;
+  if (buildingHotel ? state.boardState.hotelsAvailable < 1 : state.boardState.housesAvailable < 1) return;
   const group = colorGroups[tile.color ?? ''] ?? [];
   // Can't build while any tile in the group is mortgaged.
   if (group.some((t) => state.boardState.ownedProps[t]?.mortgaged)) return;
@@ -41,7 +43,14 @@ export const buildHouse = (state: GameState, playerId: string, tileID: number): 
     return;
   }
   player.accountBalance -= tile.houseCost;
-  owned.houses += 1;
+  if (buildingHotel) {
+    owned.houses = 5;
+    state.boardState.hotelsAvailable -= 1;
+    state.boardState.housesAvailable += 4;
+  } else {
+    owned.houses += 1;
+    state.boardState.housesAvailable -= 1;
+  }
   const label = owned.houses === 5 ? 'a hotel' : `house #${owned.houses}`;
   sendToLog(state, `${playerLog(player)} built ${label} on ${propertyLog(tile)}.`);
 };
@@ -57,10 +66,18 @@ export const sellHouse = (state: GameState, playerId: string, tileID: number): v
   // Even selling: only remove from a tile currently at the group's maximum.
   const maxHouses = Math.max(...group.map((t) => state.boardState.ownedProps[t]?.houses ?? 0));
   if (owned.houses !== maxHouses) return;
+  const sellingHotel = owned.houses === 5;
+  if (sellingHotel && state.boardState.housesAvailable < 4) return;
   owned.houses -= 1;
+  if (owned.houses === 4) {
+    state.boardState.hotelsAvailable += 1;
+    state.boardState.housesAvailable -= 4;
+  } else {
+    state.boardState.housesAvailable += 1;
+  }
   const refund = Math.floor(tile.houseCost / 2);
   player.accountBalance += refund;
-  sendToLog(state, `${playerLog(player)} sold a house on ${propertyLog(tile)} for $${refund}.`);
+  sendToLog(state, `${playerLog(player)} sold ${sellingHotel ? 'a hotel' : 'a house'} on ${propertyLog(tile)} for $${refund}.`);
 };
 
 // Mortgage a property for half its price. Only allowed with no houses on it.
@@ -72,6 +89,8 @@ export const mortgageProperty = (state: GameState, playerId: string, tileID: num
   if (owned.mortgaged || owned.houses > 0) return;
   const value = Math.floor((tile.price ?? 0) / 2);
   if (value <= 0) return;
+  const group = colorGroups[tile.color ?? ''] ?? [];
+  if (group.some((groupTile) => (state.boardState.ownedProps[groupTile]?.houses ?? 0) > 0)) return;
   owned.mortgaged = true;
   player.accountBalance += value;
   sendToLog(state, `${playerLog(player)} mortgaged ${propertyLog(tile)} for $${value}.`);

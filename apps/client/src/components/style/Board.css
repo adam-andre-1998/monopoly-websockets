@@ -176,6 +176,24 @@
   pointer-events: none;
 }
 
+.tile__parking-pot {
+  position: absolute;
+  z-index: 3;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.25vmin 0.6vmin;
+  border: 1px solid rgba(104, 72, 24, 0.45);
+  border-radius: 1vmin;
+  background: rgba(255, 249, 224, 0.94);
+  color: #49340d;
+  font-size: 1.05vmin;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 0.2vmin 0.45vmin rgba(0, 0, 0, 0.2);
+}
+
 .tile21 {
   grid-area: 1 / 2 / 2 / 3;
 }
