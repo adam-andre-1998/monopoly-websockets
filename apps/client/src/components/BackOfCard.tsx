@@ -5,6 +5,7 @@ import cardFlipContext from '../cardFlipContext';
 import stateContext from '../internal';
 import sellPromptContext from '../sellPromptContext';
 import './style/BackOfCard.css';
+import propertyColors from './propertyColors';
 
 interface BackOfCardProps {
   id: number;
@@ -83,7 +84,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
       style={{ transformPerspective: 600 }}
     >
       <article role="presentation" onClick={handleCardClick} className={`Tile-back tile-back__${position}`}>
-        <p className="tile-back__name" style={backOfCard.color ? { backgroundColor: backOfCard.color } : { backgroundColor: 'none' }}>{backOfCard.cardName}</p>
+        <p className="tile-back__name" style={backOfCard.color ? { backgroundColor: propertyColors[backOfCard.color] ?? backOfCard.color } : { backgroundColor: 'none' }}>{backOfCard.cardName}</p>
         <section className="tile-back__prices">
           <p className="tile-back__price">{backOfCard.price ? `Price: $${backOfCard.price}` : ''}</p>
           <p className="tile-back__rent">{backOfCard.rent ? `Rent: $${backOfCard.rent}` : ''}</p>

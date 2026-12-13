@@ -6,6 +6,7 @@ import displayPositionsContext from '../displayPositionsContext';
 import BackOfCard from './BackOfCard';
 import cardFlipContext from '../cardFlipContext';
 import type { BoardInitTile } from './BoardInitState';
+import propertyColors from './propertyColors';
 
 interface TileProps {
   initState: BoardInitTile;
@@ -93,7 +94,7 @@ function Tile({ initState, id, position }: TileProps) {
         {initState.color && initState.color !== 'railroad'
           ? (
             <>
-              <div className="tile__color-box" style={{ backgroundColor: initState.color }} />
+              <div className="tile__color-box" style={{ backgroundColor: propertyColors[initState.color] ?? initState.color }} />
               <div className="tile__wrapper">
                 <p className="tile__street-name">{initState.streetName}</p>
                 <PlayerTokens tileId={id} />

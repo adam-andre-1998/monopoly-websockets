@@ -2,7 +2,7 @@ import type { GameCard } from './types';
 
 // Chance deck, adapted from the classic Monopoly cards to this board's tile
 // layout. Tile references: 0 = GO, 5 = Reading Railroad, 10 = Jail,
-// 24 = Albany Lane, 39 = Meadowlands Avenue.
+// 24 = Illinois Avenue, 39 = Boardwalk.
 const chanceCards: GameCard[] = [
   {
     message: 'Advance to GO and collect $200M.',
@@ -10,11 +10,11 @@ const chanceCards: GameCard[] = [
     reward: 200,
   },
   {
-    message: 'Advance to Meadowlands Avenue.',
+    message: 'Advance to Boardwalk.',
     moveToTile: 39,
   },
   {
-    message: 'Advance to Albany Lane.',
+    message: 'Advance to Illinois Avenue.',
     moveToTile: 24,
   },
   {

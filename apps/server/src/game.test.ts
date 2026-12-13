@@ -72,7 +72,7 @@ const own = (
   };
 };
 
-// Brown group is tiles 1 and 3 (Parker St. / Tyne St.), houseCost 50.
+// Brown group is tiles 1 and 3 (Mediterranean Avenue / Baltic Avenue), houseCost 50.
 const BROWN = [1, 3];
 
 describe('sanitizeName / escapeHtml', () => {
@@ -146,7 +146,7 @@ describe('ownsFullGroup / streetRent', () => {
     addPlayer(state, 'p1');
     BROWN.forEach((t) => own(state, t, 'p1'));
     state.boardState.ownedProps[1].houses = 2;
-    // rentTiers for Parker St. are [10, 30, 90, 160, 250]; index houses-1.
+    // rentTiers for Mediterranean Avenue are [10, 30, 90, 160, 250]; index houses-1.
     expect(streetRent(state, 1)).toBe(30);
   });
 
@@ -446,7 +446,7 @@ describe('finalizeAuction', () => {
     addPlayer(state, 'p2', { accountBalance: 1000 });
     state.boardState.auction = {
       tileID: 1,
-      tileName: 'Parker St.',
+      tileName: 'Mediterranean Avenue',
       price: 60,
       highestBid: 120,
       highestBidder: 'p2',
@@ -466,7 +466,7 @@ describe('finalizeAuction', () => {
     addPlayer(state, 'p1');
     state.boardState.auction = {
       tileID: 1,
-      tileName: 'Parker St.',
+      tileName: 'Mediterranean Avenue',
       price: 60,
       highestBid: 0,
       highestBidder: null,

@@ -23,7 +23,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Parker St.',
+    cardName: 'Mediterranean Avenue',
     color: 'brown',
     type: 'Property',
     price: 60,
@@ -39,12 +39,12 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Chest',
+    cardName: 'Community Chest',
     details1: 'Draw a Community Chest card when you land here — a windfall or a bill could be waiting.',
     clicked: false,
   },
   {
-    cardName: 'Tyne St.',
+    cardName: 'Baltic Avenue',
     color: 'brown',
     type: 'Property',
     price: 60,
@@ -76,7 +76,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Brighton Vale',
+    cardName: 'Oriental Avenue',
     color: 'lightblue',
     price: 100,
     rent: 6,
@@ -96,7 +96,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Granary Vale',
+    cardName: 'Vermont Avenue',
     color: 'lightblue',
     price: 100,
     rent: 6,
@@ -111,7 +111,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Burford Vale',
+    cardName: 'Connecticut Avenue',
     color: 'lightblue',
     price: 120,
     rent: 8,
@@ -130,7 +130,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Holden Fold',
+    cardName: 'St. Charles Place',
     color: 'pink',
     price: 140,
     rent: 10,
@@ -153,7 +153,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Mere Fold',
+    cardName: 'States Avenue',
     color: 'pink',
     price: 140,
     rent: 10,
@@ -168,7 +168,7 @@ const backOfCards: BackCard[] = [
     ownedBy: false,
   },
   {
-    cardName: 'Hedger Fold',
+    cardName: 'Virginia Avenue',
     color: 'pink',
     price: 160,
     rent: 12,
@@ -195,7 +195,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Danthorpe Lodge',
+    cardName: 'St. James Place',
     color: 'orange',
     price: 180,
     rent: 14,
@@ -215,7 +215,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Rockingham Lodge',
+    cardName: 'Tennessee Avenue',
     color: 'orange',
     price: 180,
     rent: 14,
@@ -230,7 +230,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Aveling Lodge',
+    cardName: 'New York Avenue',
     color: 'orange',
     price: 200,
     rent: 16,
@@ -249,7 +249,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Brambleberry Lane',
+    cardName: 'Kentucky Avenue',
     color: 'red',
     price: 220,
     rent: 18,
@@ -269,7 +269,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Guildford Lane',
+    cardName: 'Indiana Avenue',
     color: 'red',
     price: 220,
     rent: 18,
@@ -284,7 +284,7 @@ const backOfCards: BackCard[] = [
     ownedBy: false,
   },
   {
-    cardName: 'Albany Lane',
+    cardName: 'Illinois Avenue',
     color: 'red',
     price: 240,
     rent: 20,
@@ -311,7 +311,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Elms Villas',
+    cardName: 'Atlantic Avenue',
     color: 'yellow',
     price: 260,
     rent: 22,
@@ -326,7 +326,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Keepers Villas',
+    cardName: 'Ventnor Avenue',
     color: 'yellow',
     price: 260,
     rent: 22,
@@ -349,7 +349,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Moorcraft Villas',
+    cardName: 'Marvin Gardens',
     color: 'yellow',
     price: 280,
     rent: 24,
@@ -364,11 +364,11 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Go to jail',
+    cardName: 'Go To Jail',
     clicked: false,
   },
   {
-    cardName: 'Whilworth Gardens',
+    cardName: 'Pacific Avenue',
     color: 'green',
     price: 300,
     rent: 26,
@@ -383,7 +383,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Brock Gardens',
+    cardName: 'North Carolina Avenue',
     color: 'green',
     price: 300,
     rent: 26,
@@ -398,12 +398,12 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Chest',
+    cardName: 'Community Chest',
     details1: 'Draw a Community Chest card when you land here — a windfall or a bill could be waiting.',
     clicked: false,
   },
   {
-    cardName: 'Fair Gardens',
+    cardName: 'Pennsylvania Avenue',
     color: 'green',
     price: 320,
     rent: 28,
@@ -435,7 +435,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Hartington Avenue',
+    cardName: 'Park Place',
     color: 'blue',
     price: 350,
     rent: 35,
@@ -454,7 +454,7 @@ const backOfCards: BackCard[] = [
     clicked: false,
   },
   {
-    cardName: 'Meadowlands Avenue',
+    cardName: 'Boardwalk',
     color: 'blue',
     price: 400,
     rent: 50,

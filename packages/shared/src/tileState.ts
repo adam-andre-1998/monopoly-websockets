@@ -6,7 +6,7 @@ const tileState: Tile[] = [
     tileType: 'start',
   },
   {
-    streetName: 'Parker St.',
+    streetName: 'Mediterranean Avenue',
     tileType: 'normal',
     color: 'brown',
     price: 60,
@@ -15,11 +15,11 @@ const tileState: Tile[] = [
     houseCost: 50,
   },
   {
-    streetName: 'Chest',
+    streetName: 'Community Chest',
     tileType: 'chest',
   },
   {
-    streetName: 'Tyne St.',
+    streetName: 'Baltic Avenue',
     tileType: 'normal',
     color: 'brown',
     price: 60,
@@ -39,7 +39,7 @@ const tileState: Tile[] = [
     price: 200,
   },
   {
-    streetName: 'Brighton Vale',
+    streetName: 'Oriental Avenue',
     tileType: 'normal',
     color: 'lightblue',
     price: 100,
@@ -52,7 +52,7 @@ const tileState: Tile[] = [
     tileType: 'chance',
   },
   {
-    streetName: 'Granary Vale',
+    streetName: 'Vermont Avenue',
     tileType: 'normal',
     color: 'lightblue',
     price: 100,
@@ -61,7 +61,7 @@ const tileState: Tile[] = [
     houseCost: 50,
   },
   {
-    streetName: 'Burford Vale',
+    streetName: 'Connecticut Avenue',
     tileType: 'normal',
     color: 'lightblue',
     price: 120,
@@ -74,7 +74,7 @@ const tileState: Tile[] = [
     tileType: 'jail',
   },
   {
-    streetName: 'Holden Fold',
+    streetName: 'St. Charles Place',
     tileType: 'normal',
     color: 'pink',
     price: 140,
@@ -88,7 +88,7 @@ const tileState: Tile[] = [
     price: 150,
   },
   {
-    streetName: 'Mere Fold',
+    streetName: 'States Avenue',
     tileType: 'normal',
     color: 'pink',
     price: 140,
@@ -97,7 +97,7 @@ const tileState: Tile[] = [
     houseCost: 100,
   },
   {
-    streetName: 'Hedger Fold',
+    streetName: 'Virginia Avenue',
     tileType: 'normal',
     color: 'pink',
     price: 160,
@@ -112,7 +112,7 @@ const tileState: Tile[] = [
     price: 200,
   },
   {
-    streetName: 'Danthorpe Lodge',
+    streetName: 'St. James Place',
     tileType: 'normal',
     color: 'orange',
     price: 180,
@@ -125,7 +125,7 @@ const tileState: Tile[] = [
     tileType: 'chance',
   },
   {
-    streetName: 'Rockingham Lodge',
+    streetName: 'Tennessee Avenue',
     tileType: 'normal',
     color: 'orange',
     price: 180,
@@ -134,7 +134,7 @@ const tileState: Tile[] = [
     houseCost: 100,
   },
   {
-    streetName: 'Aveling Lodge',
+    streetName: 'New York Avenue',
     tileType: 'normal',
     color: 'orange',
     price: 200,
@@ -147,7 +147,7 @@ const tileState: Tile[] = [
     tileType: 'parking',
   },
   {
-    streetName: 'Brambleberry Lane',
+    streetName: 'Kentucky Avenue',
     tileType: 'normal',
     color: 'red',
     price: 220,
@@ -160,7 +160,7 @@ const tileState: Tile[] = [
     tileType: 'chance',
   },
   {
-    streetName: 'Guildford Lane',
+    streetName: 'Indiana Avenue',
     tileType: 'normal',
     color: 'red',
     price: 220,
@@ -169,7 +169,7 @@ const tileState: Tile[] = [
     houseCost: 150,
   },
   {
-    streetName: 'Albany Lane',
+    streetName: 'Illinois Avenue',
     tileType: 'normal',
     color: 'red',
     price: 240,
@@ -184,7 +184,7 @@ const tileState: Tile[] = [
     price: 200,
   },
   {
-    streetName: 'Elms Villas',
+    streetName: 'Atlantic Avenue',
     tileType: 'normal',
     color: 'yellow',
     price: 260,
@@ -193,7 +193,7 @@ const tileState: Tile[] = [
     houseCost: 150,
   },
   {
-    streetName: 'Keepers Villas',
+    streetName: 'Ventnor Avenue',
     tileType: 'normal',
     color: 'yellow',
     price: 260,
@@ -202,12 +202,12 @@ const tileState: Tile[] = [
     houseCost: 150,
   },
   {
-    streetName: 'Water Company',
+    streetName: 'Water Works',
     tileType: 'company',
     price: 150,
   },
   {
-    streetName: 'Moorcraft Villas',
+    streetName: 'Marvin Gardens',
     tileType: 'normal',
     color: 'yellow',
     price: 280,
@@ -216,11 +216,11 @@ const tileState: Tile[] = [
     houseCost: 150,
   },
   {
-    streetName: 'Go to jail',
+    streetName: 'Go To Jail',
     tileType: 'gojail',
   },
   {
-    streetName: 'Whilworth Gardens',
+    streetName: 'Pacific Avenue',
     tileType: 'normal',
     color: 'green',
     price: 300,
@@ -229,7 +229,7 @@ const tileState: Tile[] = [
     houseCost: 200,
   },
   {
-    streetName: 'Brock Gardens',
+    streetName: 'North Carolina Avenue',
     tileType: 'normal',
     color: 'green',
     price: 300,
@@ -238,11 +238,11 @@ const tileState: Tile[] = [
     houseCost: 200,
   },
   {
-    streetName: 'Chest',
+    streetName: 'Community Chest',
     tileType: 'chest',
   },
   {
-    streetName: 'Fair Gardens',
+    streetName: 'Pennsylvania Avenue',
     tileType: 'normal',
     color: 'green',
     price: 320,
@@ -261,7 +261,7 @@ const tileState: Tile[] = [
     tileType: 'chance',
   },
   {
-    streetName: 'Hartington Avenue',
+    streetName: 'Park Place',
     tileType: 'normal',
     color: 'blue',
     price: 350,
@@ -275,7 +275,7 @@ const tileState: Tile[] = [
     rent: 75,
   },
   {
-    streetName: 'Meadowlands Avenue',
+    streetName: 'Boardwalk',
     tileType: 'normal',
     color: 'blue',
     price: 400,
