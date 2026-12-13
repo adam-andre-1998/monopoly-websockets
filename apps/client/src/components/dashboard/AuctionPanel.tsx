@@ -12,6 +12,15 @@ export default function AuctionPanel() {
   const [bidInput, setBidInput] = useState(0);
 
   const { auction } = state.boardState;
+  const bidder = typeof playerId === 'string' ? state.players[playerId] : undefined;
+  const minimumBid = auction
+    ? auction.highestBid > 0
+      ? auction.highestBid + 10
+      : Math.ceil(auction.price / 2)
+    : 0;
+  const canBid = !!bidder
+    && bidInput >= minimumBid
+    && bidInput <= bidder.accountBalance;
 
   return (
     <AnimatePresence>
@@ -23,15 +32,17 @@ export default function AuctionPanel() {
                 {`Auction: ${auction.tileName}`}
               </h3>
               <p>{`List price: ${formatMoney(auction.price)}`}</p>
+              <p>{`Minimum bid: ${formatMoney(minimumBid)}`}</p>
               <p>
                 {auction.highestBidder
                   ? `Highest bid: ${formatMoney(auction.highestBid)} by ${auction.highestBidderName}`
                   : 'No bids yet'}
               </p>
               <p>{`Closes in: ${auction.timer}s`}</p>
-              {auction.active.includes(playerId as string)
+              {bidder && auction.initiatorId !== playerId
                 ? (
                   <>
+                    <p>{`Your balance: ${formatMoney(bidder.accountBalance)}`}</p>
                     <form
                       className="open-market__offer__buttons"
                       onSubmit={e => {
@@ -43,12 +54,19 @@ export default function AuctionPanel() {
                       <input
                         className="open-market__sell-toast__input"
                         type="number"
-                        min={auction.highestBid + 1}
+                        min={minimumBid}
+                        max={bidder.accountBalance}
                         value={bidInput || ''}
                         onChange={e => setBidInput(parseInt(e.target.value, 10) || 0)}
                         placeholder="Your bid"
                       />
-                      <button className="open-market__sell-toast__button--yes" type="submit">Bid</button>
+                      <button
+                        className="open-market__sell-toast__button--yes"
+                        type="submit"
+                        disabled={!canBid}
+                      >
+                        Bid
+                      </button>
                     </form>
                     {auction.highestBidder === playerId
                       ? <p>You have the leading bid.</p>
@@ -66,7 +84,9 @@ export default function AuctionPanel() {
                         )}
                   </>
                 )
-                : <p>You&apos;re watching this auction.</p>}
+                : bidder
+                  ? <p>You started this auction and can&apos;t bid on it.</p>
+                  : <p>You&apos;re watching this auction.</p>}
             </motion.div>
           </motion.div>
         )

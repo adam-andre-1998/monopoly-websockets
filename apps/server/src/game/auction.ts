@@ -3,17 +3,18 @@ import { sendToLog } from './text';
 import { nextTurn } from './turn';
 
 // Start an auction for the tile the current player declined to buy.
-export const startAuction = (state: GameState, tileID: number): void => {
+export const startAuction = (state: GameState, tileID: number, initiatorId: string): void => {
   const tile = tileState[tileID];
   state.turnInfo.canBuyProp = false;
   state.boardState.auction = {
     tileID,
     tileName: tile.streetName,
+    initiatorId,
     price: tile.price ?? 0,
     highestBid: 0,
     highestBidder: null,
     highestBidderName: null,
-    active: Object.keys(state.players),
+    active: Object.keys(state.players).filter((playerId) => playerId !== initiatorId),
     passed: [],
     timer: 30,
   };

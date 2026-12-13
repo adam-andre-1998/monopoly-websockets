@@ -21,8 +21,8 @@ export const endAuction = (io: AppServer, room: Room): void => {
 
 // Start an auction for `tileID` and run a one-second countdown that broadcasts
 // each tick and finalises the sale when it reaches zero.
-export const beginAuction = (io: AppServer, room: Room, tileID: number): void => {
-  startAuction(room.state, tileID);
+export const beginAuction = (io: AppServer, room: Room, tileID: number, initiatorId: string): void => {
+  startAuction(room.state, tileID, initiatorId);
   io.to(room.id).emit('update', room.state);
   room.auctionTimer = setInterval(() => {
     const { auction } = room.state.boardState;
@@ -51,10 +51,11 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     if (state.boardState.currentPlayer.id !== socket.id) return;
     if (!state.turnInfo.canBuyProp) return;
     if (state.boardState.auction) return;
-    beginAuction(io, room, player.currentTile);
+    beginAuction(io, room, player.currentTile, socket.id);
   });
 
-  // Place a bid in the running auction (any active, solvent player).
+  // Place a bid in the running auction (any player who can afford it, regardless
+  // of whose turn it is).
   socket.on('place bid', (amount) => {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
@@ -62,13 +63,16 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     const { auction } = state.boardState;
     const player = state.players[socket.id];
     if (!auction || !player) return;
-    if (!auction.active.includes(socket.id)) return;
+    if (auction.initiatorId === socket.id) return;
     if (!Number.isFinite(amount)) return;
     // Normalise to a whole number first, then validate — otherwise a fractional
     // bid like `highestBid + 0.5` passes the check but floors back down to a
     // non-increasing bid once stored.
     const bid = Math.floor(amount);
-    if (bid <= auction.highestBid) return;
+    const minimumBid = auction.highestBid > 0
+      ? auction.highestBid + 10
+      : Math.ceil(auction.price / 2);
+    if (bid < minimumBid) return;
     if (bid > player.accountBalance) return;
     auction.highestBid = bid;
     auction.highestBidder = socket.id;

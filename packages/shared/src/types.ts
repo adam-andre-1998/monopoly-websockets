@@ -106,6 +106,8 @@ export interface TurnInfo {
 export interface Auction {
   tileID: number;
   tileName: string;
+  // The player who declined to buy this property cannot bid in its auction.
+  initiatorId: string;
   price: number;
   highestBid: number;
   highestBidder: string | null;
