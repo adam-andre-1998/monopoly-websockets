@@ -16,6 +16,7 @@
     "@neondatabase/serverless": "^1.2.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.6.2",
+    "postgres": "^4.3.0",
     "socket.io": "^4.8.3",
     "tsx": "^4.23.8"
   },

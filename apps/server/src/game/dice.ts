@@ -1,3 +1,4 @@
+import { stats, trackCash } from './stats';
 import type { GameState, DiceValue, Die } from '@monopoly/shared';
 import { playerLog, sendToLog } from './text';
 
@@ -20,6 +21,8 @@ export const movePlayer = (state: GameState, playerId: string, steps: number): v
     const landedOnGo = from + steps === 40;
     const salary = landedOnGo ? 400 : 200;
     player.accountBalance += salary;
+    if (landedOnGo) stats(state, playerId).landedGo++;
+    trackCash(state, playerId);
     sendToLog(state, landedOnGo
       ? `${playerLog(player)} landed on GO and received $400.`
       : `${playerLog(player)} passed GO and received $200.`);

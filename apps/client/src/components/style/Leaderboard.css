@@ -1,0 +1,151 @@
+.roster-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin-bottom: .45rem;
+}
+.roster-heading .center__dashboard__title { margin: 0; }
+.rank-link {
+  border: none;
+  background: transparent;
+  color: var(--action);
+  font-weight: 700;
+  cursor: pointer;
+}
+.rank-link {
+  min-height: 2rem;
+  padding: .3rem .55rem;
+  border-radius: .5rem;
+  background: #e1ebdf;
+  font-size: .82rem;
+}
+.join__card .rank-link { margin-top: .65rem; min-height: 44px; font-size: .95rem; }
+.rank-link:hover { background: #d1e4ce; }
+
+.standings-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .6rem;
+  margin-top: 1rem;
+}
+.standings-note { margin-top: .65rem; color: var(--muted); font-size: .84rem; }
+main.App[hidden] { display: none; }
+.ranks {
+  width: 100%;
+  height: 100dvh;
+  overflow-y: auto;
+  background: radial-gradient(ellipse at top, #344b3d, var(--felt-deep) 80%);
+  color: var(--paper);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  cursor: auto;
+}
+.ranks__content {
+  width: min(100%, 70rem);
+  margin: 0 auto;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.ranks header { padding-bottom: clamp(1rem, 3vw, 2rem); }
+.ranks__back {
+  display: block;
+  background: transparent;
+  border: 0;
+  color: var(--paper);
+  font-weight: 600;
+  min-height: 44px;
+  margin-bottom: clamp(.75rem, 3vw, 2.5rem);
+}
+.ranks__back:hover { color: var(--gold); }
+.ranks header small { color: var(--gold); font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.ranks h1 {
+  font: bold clamp(2.15rem, 6vw, 3.6rem)/1.15 Georgia, serif;
+  margin-top: .3rem;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.ranks__sheet, .ranks__notice, .ranks__details section {
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+  overflow: hidden;
+}
+.ranks__notice, .ranks__guide { padding: 1.1rem 1.25rem; }
+.ranks__guide { font-size: .92rem; color: var(--muted); }
+.ranks__guide span { display: none; }
+.ranks__scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.ranks__scroll:focus-visible, .ranks table button:focus-visible { outline-offset: -3px; }
+.ranks table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: right;
+  font-size: .95rem;
+}
+.ranks table button {
+  border: none;
+  color: inherit;
+  background: transparent;
+  width: 100%;
+  min-height: 48px;
+  font-weight: 700;
+  text-align: inherit;
+}
+.ranks thead th {
+  background: var(--paper-muted);
+  color: var(--muted);
+  font-size: .82rem;
+  white-space: nowrap;
+}
+.ranks thead button { padding: 0 1rem; }
+.ranks thead button span { margin-left: .35rem; }
+.ranks thead [aria-sort], .ranks thead button:hover { color: var(--action); background: #e1ebdf; }
+.ranks tr > :first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  width: clamp(9rem, 32vw, 16rem);
+  min-width: 9rem;
+  box-shadow: 1px 0 var(--line);
+}
+.ranks tbody tr { background: var(--paper); cursor: pointer; }
+.ranks tbody tr:hover, .ranks tbody tr:focus-within { background: #e4ecdf; }
+.ranks tbody th { background: inherit; color: var(--action); }
+.ranks tbody button {
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+  min-height: 58px;
+  padding: .5rem .65rem .5rem 0;
+}
+.ranks__place { display: inline-block; min-width: 3.25rem; text-align: center; color: var(--muted); }
+.ranks tbody td { padding: .75rem 1rem; }
+.ranks tbody tr > * { border-top: 1px solid var(--line); }
+.ranks__sorted { font-weight: 750; color: var(--action); }
+.ranks__details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+.ranks__details section { padding: 1.2rem; }
+.ranks__details h2 { margin-bottom: .6rem; font-size: 1.15rem; color: var(--action); }
+.ranks__details dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: .8rem;
+  padding: .48rem 0;
+  border-top: 1px solid var(--line);
+  font-size: .92rem;
+  overflow-wrap: anywhere;
+}
+.ranks__details dd { font-weight: 700; text-align: right; }
+@media (max-width: 850px) {
+  .ranks__guide span { display: block; margin-top: .25rem; font-size: .8rem; }
+  .ranks__place { min-width: 2.25rem; }
+  .ranks thead button { padding: 0 .6rem; }
+  .ranks tbody td { padding-inline: .6rem; }
+  .ranks table { font-size: .88rem; }
+}

@@ -125,7 +125,7 @@ Health check path is `/healthz`. Expect a one-time cold start on the free plan.
 3. Deploy this code with that variable set, using one web service instance.
    Do this between games. Deploying cannot recover a previous in-memory match.
 4. Join a room. The first join creates `game_saves` automatically. Look for
-   `Neon game saves ready.` in Render logs. You can inspect the save timestamps
+   `Postgres game saves ready.` in Render logs. You can inspect the save timestamps
    in the Neon SQL editor without exposing the game data:
 
    ```sql
@@ -143,14 +143,45 @@ Rejoin with the same name and room code. Active matches wait for every
 remaining player. A move can replay its animation from the beginning using
 the saved dice or card. Auctions resume from the saved countdown and cards
 get a fresh reading timer. Unaccepted trades are canceled on disconnect.
-The winner can choose **New game in this room** to replace the result with a
+Any participant can choose **Back to Lobby** to replace the result with a
 new lobby for connected players.
 
 Unfinished games expire after 24 hours of inactivity. Expired records are
 removed on the next room load. Declaring a winner deletes the saved game
 immediately. Standings remain in memory until everyone leaves or the
-winner starts a new game. Use a
+group returns to the lobby. Use a
 distinct room code for each group, as names and room codes identify seats.
+
+### Lifetime leaderboard
+
+Open **Leaderboard** from the join screen, Players panel, or final standings.
+Select a name to see lifetime stats across all rooms. Rankings default to wins,
+then win percentage and average finishing place. Names are public and
+case-insensitive. Anyone using the same name shares that profile.
+
+The server creates `player_stats` automatically using the existing `DATABASE_URL`.
+The five preset names start at zero. Custom names appear after their first
+completed game. Each name has one row with totals, records, streaks, stored
+averages and elimination counts by opponent. There is no match history.
+Temporary counters travel with the 24-hour checkpoint. Declaring a winner
+updates all participants and deletes the checkpoint atomically. Abandoned
+games and matches already underway before tracking was added do not count.
+
+### Local PostgreSQL for development
+
+With Docker Desktop running and dependencies installed, run these commands
+in PowerShell from the repository root.
+
+```powershell
+docker compose up -d --wait postgres
+$env:DATABASE_URL = 'postgres://developer:local_only@127.0.0.1:5433/house_rules'
+pnpm dev
+```
+
+The Compose service only runs Postgres on loopback. Use a fresh PowerShell
+session for local testing so the override stays separate from Neon. Stop the
+app and run `docker compose down` when finished. The named volume keeps data
+between runs. Render continues to use the Dockerfile and its Neon URL.
 
 ### Docker / Cloud Run
 

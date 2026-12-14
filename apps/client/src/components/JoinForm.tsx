@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import './style/JoinForm.css';
 
-const playerNames = ['Adam', 'Carolina', 'Megan', 'Patrick', 'Sergio'];
+import { playerNames } from '@monopoly/shared';
+import { openLeaderboard } from '../rankNavigation';
 
 interface JoinFormProps {
   onJoin: (name: string, roomId: string) => void;
@@ -64,6 +65,7 @@ export default function JoinForm({ onJoin, joining, error }: JoinFormProps) {
         <button className="join__button" type="submit" disabled={!name.trim() || joining}>
           {joining ? 'Connecting…' : 'Join game'}
         </button>
+        <button type="button" className="rank-link" disabled={joining} onClick={openLeaderboard}>Leaderboard</button>
       </form>
     </section>
   );

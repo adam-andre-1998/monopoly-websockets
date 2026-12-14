@@ -1,3 +1,4 @@
+import { stats, trackCash, acquired } from './stats';
 import {
   getPropertyGroup, hasPendingBoardDecision, mortgageAmount, mortgageFee, tileState, unmortgageAmount, type GameState,
 } from '@monopoly/shared';
@@ -67,6 +68,16 @@ const pay = (state: GameState, debt: Debt, amount: number): void => {
   const creditor = debt.creditorId ? state.players[debt.creditorId] : undefined;
   if (creditor) creditor.accountBalance += amount;
   else state.boardState.freeParkingPot += amount;
+  if (debt.reason === 'bail') stats(state, debt.debtorId).bail += amount;
+  if (creditor && debt.creditorId) {
+    trackCash(state, debt.creditorId);
+    if (debt.reason === 'rent') {
+      stats(state, debt.debtorId).rentPaid += amount;
+      const owner = stats(state, debt.creditorId);
+      owner.rentReceived += amount;
+      owner.biggestRent = Math.max(owner.biggestRent, amount);
+    }
+  }
   const recipient = creditor ? ` to ${playerLog(creditor)}` : '';
   const description = debt.reason === 'rent' ? 'rent' : `for ${debt.reason}`;
   sendToLog(state, `${playerLog(debtor)} paid $${amount} ${description}${recipient}.`);
@@ -77,6 +88,10 @@ const bankrupt = (state: GameState, debt: Debt, resolution: DebtResolution): voi
   const assets = assetsFor(state, debt.debtorId);
   debtor.accountBalance += liquidationValue(state, assets);
   const partial = Math.min(debt.amount, debtor.accountBalance);
+  if (debt.creditorId) {
+    stats(state, debt.creditorId).eliminations++;
+    stats(state, debt.debtorId).eliminatedBy = state.players[debt.creditorId].name;
+  } else stats(state, debt.debtorId).boardLosses++;
   if (partial > 0) pay(state, debt, partial);
 
   const board = state.boardState;
@@ -189,6 +204,7 @@ export const chooseBankruptcyDeed = (
     state.boardState.ownedProps[tileId] = {
       id: playerId, color: player.color, houses: 0, mortgaged: choice === 'mortgaged',
     };
+    acquired(state, playerId, [tileId]);
     sendToLog(state, `${playerLog(player)} bought ${propertyLog(tile)} ${choice} for $${cost}.`);
   }
   offer.tileIds = offer.tileIds.filter(id => id !== tileId);

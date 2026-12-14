@@ -2,6 +2,7 @@ import { useContext, useState } from 'react';
 import { canTakeBoardTurn } from '@monopoly/shared';
 import './style/Dashboard.css';
 import stateContext from '../internal';
+import { openLeaderboard } from '../rankNavigation';
 import PlayerList from './dashboard/PlayerList';
 import BuyPrompt from './dashboard/BuyPrompt';
 import TradeModal from './dashboard/TradeModal';
@@ -69,7 +70,7 @@ export default function Dashboard({ paused, roomCode, deedId, onCloseDeed }: {
             <span className="center__deck-count center__deck-count--chest"><span className="center__deck-icon center__deck-icon--chest" aria-hidden="true" />Community Chest <strong>{state.boardState.communityChestCardsRemaining}</strong></span>
           </aside>
         </div>
-        <PlayerList activePlayerId={activePlayerId} onTrade={setTradeTargetId} />
+        <PlayerList onLeaderboard={openLeaderboard} activePlayerId={activePlayerId} onTrade={setTradeTargetId} />
 
         <section className="center__dashboard__block game-dialogs">
           {prompt === 'buy' && <BuyPrompt />}

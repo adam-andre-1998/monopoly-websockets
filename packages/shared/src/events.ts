@@ -21,7 +21,10 @@ export interface ServerToClientEvents {
   'trade offer cancelled': (offerId: string, disconnectedName: string) => void;
 }
 
+import type { Profile, Rankings } from './leaderboard';
 export interface ClientToServerEvents {
+  leaderboard: (reply: (data: Rankings | null) => void) => void;
+  profile: (name: string, reply: (data: Profile | null) => void) => void;
   'new player': (name: string, roomId: string) => void;
   'start game': (payload: string) => void;
   'new lobby': () => void;

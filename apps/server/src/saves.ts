@@ -1,64 +1,61 @@
 import { randomUUID } from 'node:crypto';
-import { neon } from '@neondatabase/serverless';
+import { savesEnabled, sql } from './database';
+import { finishMatch } from './leaderboard';
+import { completedStats, matchStats, trackCash, type MatchStats } from './game/stats';
 import { saveDebt, type SavedDebt } from './game/debt';
 import { deleteRoom, getRoom, type Room } from './rooms';
 import type { AppServer } from './socket/types';
 
+export { savesEnabled };
+
 export type Save = Pick<Room, 'state' | 'colors' | 'chanceDeck' | 'chestDeck' | 'lastDraw'> & {
   version: 1;
   revision: string;
+  stats?: MatchStats;
   debt?: SavedDebt;
 };
 
-const url = process.env.DATABASE_URL?.trim();
-export const savesEnabled = !!url;
-const db = () => neon(url!, { fetchOptions: { signal: AbortSignal.timeout(12000) } });
 let ready: Promise<void> | undefined;
 
 async function initialize() {
-  await db()`CREATE TABLE IF NOT EXISTS game_saves (
+  await sql`CREATE TABLE IF NOT EXISTS game_saves (
     room_code TEXT PRIMARY KEY,
     game_state JSONB NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     expires_at TIMESTAMPTZ NOT NULL
   )`;
   // Apply the shorter retention period to saves from earlier releases.
-  await db()`UPDATE game_saves SET expires_at = updated_at + interval '24 hours'
+  await sql`UPDATE game_saves SET expires_at = updated_at + interval '24 hours'
     WHERE expires_at > updated_at + interval '24 hours'`;
-  await db()`DELETE FROM game_saves WHERE game_state #>> '{state,boardState,winner}' IS NOT NULL`;
-  console.info('Neon game saves ready.');
+  await sql`DELETE FROM game_saves WHERE game_state #>> '{state,boardState,winner}' IS NOT NULL`;
+  console.info('Postgres game saves ready.');
 }
 
 export async function readSave(id: string): Promise<Save | undefined> {
-  if (!url) return;
+  if (!savesEnabled) return;
   ready ??= initialize().catch(error => { ready = undefined; throw error; });
   await ready;
-  const sql = db();
-  // Opportunistic cleanup avoids a scheduled job waking idle compute.
-  const [, rows] = await sql.transaction([
-    sql`DELETE FROM game_saves WHERE expires_at <= now()`,
-    sql`SELECT game_state FROM game_saves WHERE room_code = ${id}`,
-  ]);
+  const rows = await sql`WITH expired AS (DELETE FROM game_saves WHERE expires_at <= now())
+    SELECT game_state FROM game_saves WHERE room_code = ${id} AND expires_at > now()`;
   return rows[0]?.game_state as Save | undefined;
 }
 
-type Write = { kind: 'save'; json: string; revision: string } | { kind: 'delete' };
-const queues = new Map<Room, { latest?: Write; running: Promise<void> }>();
+type Write = { kind: 'save'; json: string; revision: string } | { kind: 'finish'; json: string };
+const queues = new Map<Room, { pending: Write[]; running: Promise<void> }>();
 
 class RevisionConflict extends Error {}
 
 async function write(room: Room, save: Write) {
-  if (save.kind === 'delete') {
+  if (save.kind === 'finish') {
     // Wait for earlier writes and only remove this match's last checkpoint.
     if (room.revision) {
-      await db()`DELETE FROM game_saves WHERE room_code = ${room.id}
-        AND game_state->>'revision' = ${room.revision}`;
+      await finishMatch(room.id, room.revision, save.json);
       delete room.revision;
     }
     return;
   }
-  const rows = await db()`INSERT INTO game_saves (room_code, game_state, updated_at, expires_at)
-    VALUES (${room.id}, ${save.json}::jsonb, now(), now() + interval '24 hours')
+  const rows = await sql`INSERT INTO game_saves (room_code, game_state, updated_at, expires_at)
+    VALUES (${room.id}, ${save.json}::text::jsonb, now(), now() + interval '24 hours')
     ON CONFLICT (room_code) DO UPDATE SET game_state = excluded.game_state,
       updated_at = excluded.updated_at, expires_at = excluded.expires_at
     WHERE game_saves.game_state->>'revision' IN (${room.revision ?? ''}, ${save.revision})
@@ -68,26 +65,26 @@ async function write(room: Room, save: Write) {
 }
 
 export function checkpoint(io: AppServer, room: Room) {
-  if (!url) return;
+  if (!savesEnabled) return;
   const { state, colors, chanceDeck, chestDeck, lastDraw } = room;
   const revision = randomUUID();
-  const snapshot: Save = { version: 1, revision, state, colors, chanceDeck, chestDeck, lastDraw, debt: saveDebt(state) };
+  for (const id of Object.keys(state.players)) trackCash(state, id);
+  const snapshot: Save = { stats: matchStats(state), version: 1, revision, state, colors, chanceDeck, chestDeck, lastDraw, debt: saveDebt(state) };
   const latest: Write = state.boardState.winner
-    ? { kind: 'delete' }
+    ? { kind: 'finish', json: JSON.stringify(completedStats(state)) }
     : { kind: 'save', json: JSON.stringify(snapshot), revision };
-  // Freeze the state before yielding. While a request is in flight only the
-  // newest pending checkpoint is needed, including all prior game actions.
+  // Coalesce adjacent checkpoints, never across a finish / new lobby boundary.
   const active = queues.get(room);
   if (active) {
-    active.latest = latest;
+    if (active.pending.at(-1)?.kind === latest.kind) active.pending.pop();
+    active.pending.push(latest);
     return;
   }
-  const queue: { latest?: Write; running: Promise<void> } = { latest, running: Promise.resolve() };
+  const queue = { pending: [latest], running: Promise.resolve() };
   queues.set(room, queue);
   queue.running = (async () => {
-    while (queue.latest) {
-      const current = queue.latest;
-      delete queue.latest;
+    while (queue.pending.length) {
+      const current = queue.pending.shift()!;
       let delay = 1000;
       for (;;) {
         try {
@@ -120,6 +117,12 @@ export function checkpoint(io: AppServer, room: Room) {
     queues.delete(room);
     if (!room.connections.size && getRoom(room.id) === room) deleteRoom(room.id);
   })();
+}
+
+// Opening the leaderboard from final standings should include this win.
+export async function waitForResult(id?: string) {
+  const room = getRoom(id);
+  if (room?.state.boardState.winner) await queues.get(room)?.running;
 }
 
 export async function drainSaves() {

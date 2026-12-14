@@ -1,5 +1,6 @@
 import { useContext } from 'react';
 import stateContext from '../../internal';
+import { openLeaderboard } from '../../rankNavigation';
 import GameDialog from '../GameDialog';
 
 const ordinalSuffixes: Partial<Record<number, string>> = { 1: 'st', 2: 'nd', 3: 'rd' };
@@ -11,7 +12,7 @@ const ordinal = (place: number): string => {
 };
 
 export default function WinnerBanner() {
-  const { state, playerId, socket } = useContext(stateContext);
+  const { state, socket } = useContext(stateContext);
   const { winner, finishedPlayers } = state.boardState;
   const standings = winner
     ? [winner, ...Object.values(finishedPlayers).reverse()
@@ -30,11 +31,13 @@ export default function WinnerBanner() {
           </li>
         ))}
       </ol>
-      {playerId && state.players[playerId] && (
-        <button type="button" className="game-button game-button--primary" onClick={() => socket.emit('new lobby')}>
-          New game in this room
+      <div className="standings-actions">
+        <button type="button" className="game-button game-button--primary" onClick={openLeaderboard}>Leaderboard</button>
+        <button type="button" className="game-button game-button--quiet" onClick={() => socket.emit('new lobby')}>
+          Back to Lobby
         </button>
-      )}
+      </div>
+      <p className="standings-note">Back to Lobby returns everyone to this room for a new game.</p>
     </GameDialog>
   );
 }

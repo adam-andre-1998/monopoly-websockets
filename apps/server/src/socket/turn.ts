@@ -1,3 +1,4 @@
+import { stats, acquired } from '../game/stats';
 import { hasPendingBoardDecision, tileState } from '@monopoly/shared';
 import {
   sendToLog,
@@ -63,6 +64,8 @@ export function playSavedRoll(room: Room, id: string): void {
       : 0;
     if (state.boardState.currentPlayer.doublesCount === 3) {
       player.isJail = true;
+      stats(state, id).tripleDoubles++;
+      stats(state, id).jail++;
       player.jailRounds = 0;
       player.currentTile = 10;
       sendToLog(state, `${playerLog(player)} rolled three doubles and was sent to jail.`);
@@ -124,6 +127,11 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const dice = pending ? { dice1: pending.firstDie, dice2: rollDie() } : rollDice();
     delete state.boardState.slowRoll;
     state.boardState.diceValue = dice;
+    const record = stats(state, id);
+    record.rolls++;
+    record.pips += dice.dice1 + dice.dice2;
+    if (dice.dice1 === dice.dice2) record.doubles++;
+    if (pending) record.slowRolls++;
     playSavedRoll(room, id);
     publishResolution(io, room);
   };
@@ -174,6 +182,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
       houses: 0,
       mortgaged: false,
     };
+    acquired(state, playerId, [currentTile]);
     sendToLog(state, `${playerLog(player)} bought ${propertyLog(tileState[currentTile])}.`);
     finishTurn(state, playerId);
     broadcastUpdate(io, room);

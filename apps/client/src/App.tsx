@@ -1,6 +1,8 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import type { GameState } from '@monopoly/shared';
+import Leaderboard from './components/Leaderboard';
+import { useRankPage } from './rankNavigation';
 import Board from './components/Board';
 import JoinForm from './components/JoinForm';
 import GameDialog from './components/GameDialog';
@@ -69,7 +71,7 @@ const reducer = (state: GameState, action: Action): GameState => {
       // Joining or reconnecting loads a snapshot. Keep unfinished opening
       // rolls playable, but only show results for a roll we saw finish live.
       if (!logOffset) return { ...payload, boardState: { ...payload.boardState, openingRollResult: undefined } };
-      const openingRollResult = state.boardState.openingRoll
+      const openingRollResult = !payload.boardState.gameStarted ? undefined : state.boardState.openingRoll
         ? payload.boardState.openingRollResult
         : state.boardState.openingRollResult;
       const previous = state.boardState.logs;
@@ -147,6 +149,11 @@ export default function App() {
 
   const disconnectedPlayers = state.boardState.winner ? [] : Object.values(state.players)
     .filter(player => player.disconnected).map(player => player.name);
+  const rankPage = useRankPage();
+  const board = state.boardState;
+  // Keep timed auctions and opening rolls accessible while browsing statistics.
+  const browsing = rankPage !== null && (!playerId || !(board.auction || board.openingRoll));
+  const returnLabel = !playerId ? 'Join game' : board.winner ? 'Final standings' : board.gameStarted ? 'Game' : 'Lobby';
   const paused = !seatReady || disconnectedPlayers.length > 0;
 
   return (
@@ -154,12 +161,13 @@ export default function App() {
       state, socketFunctions, playerId, socket,
     }}
     >
-      <main className="App">
+      {browsing && <Leaderboard name={rankPage} returnLabel={returnLabel} />}
+      <main className="App" hidden={browsing}>
         {playerId ? (
           <>
-            <div className="game-root" inert={paused}><Board roomCode={joinRequest.current?.roomId} paused={paused} /></div>
+            <div className="game-root" inert={paused}><Board roomCode={joinRequest.current?.roomId} paused={paused || browsing} /></div>
             {saveWarning && <p role="alert" className="save-warning">Game progress hasn’t been saved. Retrying…</p>}
-            {paused && (
+            {paused && !browsing && (
               <GameDialog titleId="room-pause-title" className="modal__card--offers" overlayClassName="pause-overlay">
                   <h2 id="room-pause-title">{!seatReady ? 'Reconnecting to your room' : 'Game paused'}</h2>
                   {seatReady && <p>Waiting for {disconnectedPlayers.join(', ')} to rejoin.</p>}

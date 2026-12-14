@@ -1,3 +1,5 @@
+import { waitForResult } from '../saves';
+import { profile, rankings } from '../leaderboard';
 import type { AppServer } from './types';
 import { registerPlayerHandlers } from './player';
 import { registerTurnHandlers } from './turn';
@@ -12,6 +14,12 @@ import { registerAuctionHandlers } from './auction';
 // table of contents for the socket layer.
 export function registerSocketHandlers(io: AppServer): void {
   io.on('connection', (socket) => {
+    socket.on('leaderboard', reply => {
+      if (typeof reply === 'function') void waitForResult(socket.data.roomId).then(rankings).then(reply, () => reply(null));
+    });
+    socket.on('profile', (name, reply) => {
+      if (typeof reply === 'function') void profile(name).then(reply, () => reply(null));
+    });
     registerPlayerHandlers(io, socket);
     registerTurnHandlers(io, socket);
     registerChatHandlers(io, socket);

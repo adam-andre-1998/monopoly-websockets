@@ -1,0 +1,19 @@
+# Local development only. Render runs the app Dockerfile and uses Neon.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: house_rules
+      POSTGRES_USER: developer
+      POSTGRES_PASSWORD: local_only
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - leaderboard_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U developer -d house_rules"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+volumes:
+  leaderboard_dev:

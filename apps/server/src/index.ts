@@ -9,12 +9,14 @@ registerSocketHandlers(io);
 const PORT = process.env.PORT || 8080;
 
 server.listen(PORT, () => console.log(`Server is running on ${PORT}`));
-console.info(savesEnabled ? 'Neon saves enabled. Connecting on first join.' : 'No DATABASE_URL. Games are in memory only.');
+console.info(savesEnabled ? 'Postgres saves and leaderboard enabled.' : 'No DATABASE_URL. Games are in memory only.');
 
-process.once('SIGTERM', async () => {
+async function shutdown() {
   const deadline = setTimeout(() => process.exit(1), 20000);
   await io.close();
   await drainSaves();
   clearTimeout(deadline);
   process.exit(0);
-});
+}
+
+process.once('SIGTERM', () => { void shutdown(); });

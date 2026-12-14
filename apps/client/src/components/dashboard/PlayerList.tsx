@@ -9,9 +9,11 @@ import { formatMoney } from './format';
 // token has finished walking, rather than the instant the server flips turns.
 export default function PlayerList({
   activePlayerId,
+  onLeaderboard,
   onTrade,
 }: {
   activePlayerId: string;
+  onLeaderboard: () => void;
   onTrade: (targetPlayerId: string) => void;
 }) {
   const { state, playerId } = useContext(stateContext);
@@ -20,7 +22,10 @@ export default function PlayerList({
 
   return (
     <section className="center__dashboard__block center__dashboard__block--players">
-      <h3 className="center__dashboard__title">Players</h3>
+      <div className="roster-heading">
+        <h3 className="center__dashboard__title">Players</h3>
+        <button type="button" className="rank-link" onClick={onLeaderboard}>Leaderboard</button>
+      </div>
       {canStartTrade && !myLapComplete && <p>Trading unlocks after your first lap.</p>}
 
       {state.loaded

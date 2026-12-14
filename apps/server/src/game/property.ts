@@ -1,3 +1,4 @@
+import { stats, wonAuction } from './stats';
 import { tileState, colorGroups, hasBuildingsInPropertyGroup, mortgageAmount, unmortgageAmount, type GameState } from '@monopoly/shared';
 import { playerLog, propertyLog, sendToLog } from './text';
 
@@ -55,6 +56,8 @@ export const buildHouse = (state: GameState, playerId: string, tileID: number, a
     return;
   }
   player.accountBalance -= price;
+  stats(state, playerId)[plan.kind === 'house' ? 'houses' : 'hotels']++;
+  if (auctionPrice !== undefined) wonAuction(state, playerId, price, plan.price);
   if (plan.kind === 'hotel') {
     owned.houses = 5;
     state.boardState.hotelsAvailable -= 1;
@@ -132,6 +135,7 @@ export const mortgageProperty = (state: GameState, playerId: string, tileID: num
   const value = mortgageAmount(tile.price ?? 0);
   if (value <= 0) return;
   owned.mortgaged = true;
+  stats(state, playerId).mortgages++;
   player.accountBalance += value;
   sendToLog(state, `${playerLog(player)} mortgaged ${propertyLog(tile)} for $${value}.`);
 };

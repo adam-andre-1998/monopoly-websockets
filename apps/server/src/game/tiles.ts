@@ -1,3 +1,4 @@
+import { stats, trackCash } from './stats';
 import {
   tileState,
   type GameCard,
@@ -109,6 +110,7 @@ export const applyCard = (
   if (card.goToJail) {
     player.currentTile = 10;
     player.isJail = true;
+    stats(state, playerId).jail++;
     player.jailRounds = 0;
   } else {
     player.currentTile = (startTile + cardSteps(card, startTile) + 40) % 40;
@@ -126,6 +128,7 @@ export const applyCard = (
   if (crossedGo) player.completedFirstLap = true;
   if (crossedGo && !goSalaryAlreadyPaid) {
     player.accountBalance += 200;
+    trackCash(state, playerId);
     sendToLog(state, `${playerLog(player)} passed GO and received $200.`);
   }
   chargeDebts(state, debts, resume);
@@ -183,6 +186,10 @@ export const resolveTile = (
       const payout = state.boardState.freeParkingPot;
       if (payout > 0) {
         player.accountBalance += payout;
+        const record = stats(state, playerId);
+        record.jackpots++;
+        record.parkingCash += payout;
+        record.biggestJackpot = Math.max(record.biggestJackpot, payout);
         state.boardState.freeParkingPot = 0;
         sendToLog(state, `${playerLog(player)} collected $${payout} from Free Parking.`);
       }
@@ -212,6 +219,7 @@ export const resolveTile = (
       break;
     case 'gojail':
       player.isJail = true;
+      stats(state, playerId).jail++;
       player.jailRounds = 0;
       player.currentTile = 10;
       sendToLog(state, `${playerLog(player)} was sent to jail.`);
@@ -247,6 +255,7 @@ export const resolveTile = (
         break;
       }
       const cardId = state.boardState.nextCardId++;
+      stats(state, playerId)[deckName]++;
       // Live turns pause here. The private card stays in room.lastDraw until
       // the drawing seat reveals it, including after a saved game is restored.
       state.boardState.drawnCards.push({
@@ -313,6 +322,7 @@ export const handleJailRoll = (
       if (!state.players[playerId]) return;
       state.boardState.currentPlayer.hasMoved = true;
       player.isJail = false;
+      if (rolledDoubles) stats(state, playerId).escapes++;
       player.jailRounds = 0;
       sendToLog(state, rolledDoubles
         ? `${playerLog(player)} rolled doubles and escaped jail!`

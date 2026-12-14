@@ -1,3 +1,4 @@
+import { trackMatch } from './stats';
 import type { DiceValue, GameState } from '@monopoly/shared';
 import { rollDice } from './dice';
 import { playerLog, sendToLog } from './text';
@@ -7,6 +8,7 @@ export const beginOpeningRoll = (state: GameState): boolean => {
   const board = state.boardState;
   if (board.gameStarted || board.openingRoll || board.players.length === 0) return false;
   board.openingRoll = { round: 1, groups: [[...board.players]], rolls: {} };
+  trackMatch(state);
   sendToLog(state, 'Everyone rolls to decide the turn order.');
   return true;
 };

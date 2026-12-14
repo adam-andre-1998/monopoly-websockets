@@ -1,3 +1,4 @@
+import { stats } from '../game/stats';
 import { playerLog, sendToLog } from '../game';
 import { getActionRoom, returnJailFreeCardToDeck } from '../rooms';
 import type { AppServer, AppSocket } from './types';
@@ -21,6 +22,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
       return;
     }
     player.accountBalance -= 50;
+    stats(state, playerId).bail += 50;
     state.boardState.freeParkingPot += 50;
     player.isJail = false;
     player.jailRounds = 0;
@@ -40,6 +42,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     if (state.boardState.currentPlayer.id !== playerId) return;
     if (player.getOutOfJailCards < 1) return;
     player.getOutOfJailCards -= 1;
+    stats(state, playerId).jailCards++;
     const deckName = player.getOutOfJailCardDecks.pop() ?? 'chance';
     returnJailFreeCardToDeck(room, deckName);
     player.isJail = false;

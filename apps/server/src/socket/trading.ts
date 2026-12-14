@@ -1,3 +1,4 @@
+import { stats, acquired } from '../game/stats';
 import { randomUUID } from 'node:crypto';
 import { hasBuildingsInPropertyGroup, tileState, type GameState, type TradeOffer, type TradeOfferRequest } from '@monopoly/shared';
 import { playerLog, propertyLog, sendToLog } from '../game';
@@ -52,6 +53,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
       toPlayerName: target.name,
     };
     room.pendingTrades.set(offer.offerId, offer);
+    stats(state, playerId).proposals++;
     sendToLog(state, `${playerLog(proposer)} sent a trade offer to ${playerLog(target)}.`);
     io.sockets.sockets.get(room.connections.get(offer.toPlayerId) ?? '')?.emit('trade offer received', offer);
     broadcastUpdate(io, room);
@@ -63,6 +65,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const offer = room?.pendingTrades.get(offerId);
     if (!room || !playerId || !offer || offer.toPlayerId !== playerId) return;
     room.pendingTrades.delete(offerId);
+    stats(room.state, offer.fromPlayerId).declined++;
     const responderName = room.state.players[playerId]?.name ?? offer.toPlayerName;
     const responder = room.state.players[playerId];
     sendToLog(room.state, `${responder ? playerLog(responder) : responderName} declined ${offer.fromPlayerName}'s trade offer.`);
@@ -108,6 +111,11 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
       state.boardState.ownedProps[tileId].color = proposer.color;
     });
     room.pendingTrades.delete(offerId);
+    stats(state, offer.fromPlayerId).accepted++;
+    stats(state, offer.fromPlayerId).trades++;
+    stats(state, offer.toPlayerId).trades++;
+    acquired(state, offer.toPlayerId, offer.offeredPropertyIds, false);
+    acquired(state, offer.fromPlayerId, offer.requestedPropertyIds, false);
     const offered = tradeItems(offer.offeredCash, offer.offeredPropertyIds);
     const requested = tradeItems(offer.requestedCash, offer.requestedPropertyIds);
     if (offered && requested) {

@@ -82,7 +82,8 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
   socket.on('new lobby', () => {
     const room = getRoom(socket.data.roomId);
     const id = socket.data.playerId;
-    if (!room || !id || !room.state.boardState.winner || !room.state.players[id]
+    if (!room || !id || !room.state.boardState.winner
+      || !(room.state.players[id] || room.state.boardState.finishedPlayers[id])
       || room.connections.get(id) !== socket.id) return;
     const { connections, state } = room;
     if (connections.size > MAX_PLAYERS) return;

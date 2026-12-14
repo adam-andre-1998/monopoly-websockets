@@ -18,7 +18,8 @@ import {
   startAuction,
   finalizeAuction,
 } from './game';
-import { chooseBankruptcyDeed, continueDebtResolution } from './game/debt';
+import { chargeDebts, chooseBankruptcyDeed, continueDebtResolution } from './game/debt';
+import { completedStats, matchStats, trackMatch } from './game/stats';
 import { beginOpeningRoll, rollForTurnOrder } from './game/openingRoll';
 import { startBuildingAuction } from './game/auction';
 
@@ -817,5 +818,41 @@ describe('finalizeAuction', () => {
     finalizeAuction(state);
     expect(state.boardState.ownedProps[1]).toBeUndefined();
     expect(state.boardState.auction).toBeNull();
+  });
+});
+
+describe('Lifetime stats', () => {
+  it('only publishes a complete result and counts actual rent across a restart', () => {
+    const state = makeState();
+    addPlayer(state, 'a', { name: 'ADAM' });
+    addPlayer(state, 'b', { name: 'Custom', accountBalance: 80 });
+    trackMatch(state);
+    const charge = (game: GameState, amount: number) =>
+      chargeDebts(game, [{ debtorId: 'b', creditorId: 'a', amount, reason: 'rent' }], () => {});
+    charge(state, 30);
+    expect(completedStats(state)).toEqual([]);
+    const restored = structuredClone(state);
+    trackMatch(restored, structuredClone(matchStats(state)));
+    charge(restored, 200);
+    expect(completedStats(restored)).toMatchObject([
+      { key: 'custom', place: 2, eliminatedBy: 'adam', totals: { rentPaid: 80 } },
+      { key: 'adam', place: 1, totals: { rentReceived: 80, biggestRent: 50, eliminations: 1 } },
+    ]);
+  });
+
+  it('only counts successful purchases and completed color groups', () => {
+    const state = makeState();
+    addPlayer(state, 'a');
+    addPlayer(state, 'b');
+    trackMatch(state);
+    own(state, 1, 'a');
+    buildHouse(state, 'a', 1);
+    startAuction(state, 3, 'b');
+    Object.assign(state.boardState.auction!, { highestBidder: 'a', highestBid: 40 });
+    finalizeAuction(state);
+    buildHouse(state, 'a', 1);
+    expect(matchStats(state)?.a).toMatchObject({
+      deeds: 1, sets: 1, auctions: 1, auctionSpend: 40, bestDiscount: 20, houses: 1,
+    });
   });
 });

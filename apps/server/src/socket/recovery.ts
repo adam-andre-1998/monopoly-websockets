@@ -1,3 +1,4 @@
+import { trackMatch } from '../game/stats';
 import { finishTurn, handleJailRoll, movePlayer, resolveTile, startAuction } from '../game';
 import { restoreDebt } from '../game/debt';
 import { resolveDrawnCard } from '../game/tiles';
@@ -11,6 +12,7 @@ function restore(id: string, save: Save): Room {
   const room = createRoom(id);
   const { state, chanceDeck, chestDeck, lastDraw, debt, revision } = save;
   Object.assign(room, { state, chanceDeck, chestDeck, lastDraw, revision });
+  if (save.stats) trackMatch(state, save.stats);
   const board = state.boardState;
   // Rebuild the pool so lobbies saved with the old seven-color palette can fill seat eight.
   const seats = [...Object.values(state.players), ...Object.values(board.finishedPlayers)];

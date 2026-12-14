@@ -1,3 +1,4 @@
+import { acquired, wonAuction } from './stats';
 import { tileState, type GameState } from '@monopoly/shared';
 import { playerLog, propertyLog, sendToLog } from './text';
 import { finishTurn } from './turn';
@@ -89,6 +90,8 @@ export const finalizeAuction = (state: GameState): void => {
       houses: 0,
       mortgaged: false,
     };
+    acquired(state, auction.highestBidder, [auction.tileID]);
+    wonAuction(state, auction.highestBidder, auction.highestBid, auction.price);
     sendToLog(state, `${playerLog(winner)} won the auction for ${propertyLog(tileState[auction.tileID])} at $${auction.highestBid}.`);
   } else {
     sendToLog(state, `No bids for ${propertyLog(tileState[auction.tileID])}; it stays unowned.`);

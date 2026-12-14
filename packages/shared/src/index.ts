@@ -3,6 +3,7 @@ export { default as chestCards } from './chestCards';
 export { default as chanceCards } from './chanceCards';
 export * from './types';
 export * from './events';
+export * from './leaderboard';
 export * from './property';
 export * from './turn';
 export const mortgageAmount = (price: number): number => Math.floor(price / 2);
