@@ -44,7 +44,7 @@ export const checkOwned = (
 ): void => {
   if (!Object.prototype.hasOwnProperty.call(state.boardState.ownedProps, currentTile)) {
     const price = tileState[currentTile].price ?? 0;
-    if (state.players[playerId].accountBalance < price) startAuction(state, currentTile, null);
+    if (state.players[playerId].accountBalance < price) startAuction(state, currentTile, playerId);
     else state.turnInfo.canBuyProp = true;
   } else if (state.boardState.ownedProps[currentTile].id !== playerId) {
     const rent = getRent();
@@ -222,7 +222,7 @@ export const resolveTile = (
       break;
     case 'company': {
       if (!owned) {
-        if (player.accountBalance < (tile.price ?? 0)) startAuction(state, currentTile, null);
+        if (player.accountBalance < (tile.price ?? 0)) startAuction(state, currentTile, playerId);
         else state.turnInfo.canBuyProp = true;
       } else if (owned.id === playerId) {
         finishTurn(state, playerId);

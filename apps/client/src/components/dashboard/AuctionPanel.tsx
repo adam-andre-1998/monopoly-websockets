@@ -98,7 +98,7 @@ export default function AuctionPanel({ auction, card, cardPlayer, onDismissCard 
         </form>
       ) : (
         <p className="game-dialog__hint">
-          {bidder && auction.initiatorId === playerId ? 'You sent this deed to auction.'
+          {bidder && auction.initiatorId === playerId ? 'You landed here, so you can’t bid on this deed.'
             : bidder && !bidder.completedFirstLap ? 'Complete your first lap to bid.'
               : 'You’re watching this auction.'}
         </p>

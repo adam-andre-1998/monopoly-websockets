@@ -66,12 +66,17 @@ const reducer = (state: GameState, action: Action): GameState => {
   switch (action.type) {
     case 'updateGameState': {
       const { payload, logOffset } = action;
-      if (!logOffset) return payload;
+      // Joining or reconnecting loads a snapshot. Keep unfinished opening
+      // rolls playable, but only show results for a roll we saw finish live.
+      if (!logOffset) return { ...payload, boardState: { ...payload.boardState, openingRollResult: undefined } };
+      const openingRollResult = state.boardState.openingRoll
+        ? payload.boardState.openingRollResult
+        : state.boardState.openingRollResult;
       const previous = state.boardState.logs;
       const incoming = payload.boardState.logs;
       const prefix = previous.length === logOffset ? previous : previous.slice(0, logOffset);
       const logs = incoming.length ? prefix.concat(incoming) : prefix;
-      return { ...payload, boardState: { ...payload.boardState, logs } };
+      return { ...payload, boardState: { ...payload.boardState, logs, openingRollResult } };
     }
     case 'step': {
       const board = state.boardState;

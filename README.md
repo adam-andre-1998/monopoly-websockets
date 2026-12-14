@@ -146,8 +146,10 @@ get a fresh reading timer. Unaccepted trades are canceled on disconnect.
 The winner can choose **New game in this room** to replace the result with a
 new lobby for connected players.
 
-Unfinished games expire after seven days of inactivity and results after
-24 hours. Expired records are cleaned up on subsequent room loads. Use a
+Unfinished games expire after 24 hours of inactivity. Expired records are
+removed on the next room load. Declaring a winner deletes the saved game
+immediately. Standings remain in memory until everyone leaves or the
+winner starts a new game. Use a
 distinct room code for each group, as names and room codes identify seats.
 
 ### Docker / Cloud Run

@@ -1,4 +1,4 @@
-import { finishTurn, handleJailRoll, movePlayer, resolveTile } from '../game';
+import { finishTurn, handleJailRoll, movePlayer, resolveTile, startAuction } from '../game';
 import { restoreDebt } from '../game/debt';
 import { resolveDrawnCard } from '../game/tiles';
 import { createRoom, drawRoomCard, getOrCreateRoom, getRoom, type Room } from '../rooms';
@@ -21,6 +21,18 @@ function restore(id: string, save: Save): Room {
   // Connections and outstanding trade offers end with the old process.
   for (const player of Object.values(state.players)) player.disconnected = true;
   room.publishedLogCount = board.logs.length;
+  // Older automatic auctions omitted the landing player. Keep valid bids,
+  // reopening only if the excluded player led or nobody else can bid.
+  const auction = board.auction;
+  if (auction && !auction.building && !auction.fromBankruptcy && auction.initiatorId === null) {
+    auction.initiatorId = playerId;
+    auction.active = auction.active.filter(id => id !== playerId);
+    auction.passed = auction.passed.filter(id => id !== playerId);
+    if (auction.highestBidder === playerId || !auction.active.length) {
+      board.auction = null;
+      startAuction(state, auction.tileID, playerId);
+    }
+  }
   if (debt) {
     restoreDebt(state, debt, () => {
       if (!state.players[debt.turnPlayer]) return;

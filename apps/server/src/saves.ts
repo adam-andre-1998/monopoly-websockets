@@ -22,6 +22,10 @@ async function initialize() {
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     expires_at TIMESTAMPTZ NOT NULL
   )`;
+  // Apply the shorter retention period to saves from earlier releases.
+  await db()`UPDATE game_saves SET expires_at = updated_at + interval '24 hours'
+    WHERE expires_at > updated_at + interval '24 hours'`;
+  await db()`DELETE FROM game_saves WHERE game_state #>> '{state,boardState,winner}' IS NOT NULL`;
   console.info('Neon game saves ready.');
 }
 
@@ -38,19 +42,25 @@ export async function readSave(id: string): Promise<Save | undefined> {
   return rows[0]?.game_state as Save | undefined;
 }
 
-type Write = { json: string; revision: string; hours: number };
+type Write = { kind: 'save'; json: string; revision: string } | { kind: 'delete' };
 const queues = new Map<Room, { latest?: Write; running: Promise<void> }>();
 
 class RevisionConflict extends Error {}
 
 async function write(room: Room, save: Write) {
+  if (save.kind === 'delete') {
+    // Wait for earlier writes and only remove this match's last checkpoint.
+    if (room.revision) {
+      await db()`DELETE FROM game_saves WHERE room_code = ${room.id}
+        AND game_state->>'revision' = ${room.revision}`;
+      delete room.revision;
+    }
+    return;
+  }
   const rows = await db()`INSERT INTO game_saves (room_code, game_state, updated_at, expires_at)
-    VALUES (${room.id}, ${save.json}::jsonb, now(), now() + ${save.hours}::int * interval '1 hour')
+    VALUES (${room.id}, ${save.json}::jsonb, now(), now() + interval '24 hours')
     ON CONFLICT (room_code) DO UPDATE SET game_state = excluded.game_state,
-      updated_at = excluded.updated_at,
-      expires_at = CASE WHEN game_saves.game_state #>> '{state,boardState,winner}' IS NOT NULL
-        AND excluded.game_state #>> '{state,boardState,winner}' IS NOT NULL
-        THEN game_saves.expires_at ELSE excluded.expires_at END
+      updated_at = excluded.updated_at, expires_at = excluded.expires_at
     WHERE game_saves.game_state->>'revision' IN (${room.revision ?? ''}, ${save.revision})
     RETURNING room_code`;
   if (!rows.length) throw new RevisionConflict();
@@ -62,7 +72,9 @@ export function checkpoint(io: AppServer, room: Room) {
   const { state, colors, chanceDeck, chestDeck, lastDraw } = room;
   const revision = randomUUID();
   const snapshot: Save = { version: 1, revision, state, colors, chanceDeck, chestDeck, lastDraw, debt: saveDebt(state) };
-  const latest = { json: JSON.stringify(snapshot), revision, hours: state.boardState.winner ? 24 : 168 };
+  const latest: Write = state.boardState.winner
+    ? { kind: 'delete' }
+    : { kind: 'save', json: JSON.stringify(snapshot), revision };
   // Freeze the state before yielding. While a request is in flight only the
   // newest pending checkpoint is needed, including all prior game actions.
   const active = queues.get(room);
