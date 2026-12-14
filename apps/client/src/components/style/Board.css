@@ -15,6 +15,16 @@
   border: 2px solid black;
 }
 
+@keyframes token-tap {
+  0%, 100% { translate: 0 0; }
+  42% { translate: 0 -38%; }
+  80% { translate: 0 3%; }
+}
+
+.player__token--tap {
+  animation: token-tap 220ms ease-in-out;
+}
+
 .Tile {
   display: flex;
   flex-direction: column;

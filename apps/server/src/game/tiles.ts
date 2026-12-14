@@ -14,6 +14,20 @@ const railRoadTiles = [5, 15, 25, 35];
 const utilityTiles = [12, 28];
 type CardDeckName = 'chance' | 'chest';
 type CardDrawer = (deck: CardDeckName) => GameCard | undefined;
+export interface Movement {
+  walk: (steps: number, arrive: () => void) => void;
+  afterCard: (id: number, steps: number, direct: boolean, arrive: () => void) => void;
+}
+
+function cardSteps(card: GameCard, from: number): number {
+  if (card.goToJail) return 10 - from;
+  let target = card.moveToTile;
+  if (card.moveToNearest) {
+    const destinations = card.moveToNearest === 'railroad' ? railRoadTiles : utilityTiles;
+    target = destinations.find(tile => tile > from) ?? destinations[0];
+  }
+  return target === undefined ? card.moveBy ?? 0 : (target - from + 40) % 40;
+}
 interface CardRentModifiers {
   railroadRentMultiplier?: number;
   utilityRentMultiplier?: number;
@@ -96,13 +110,8 @@ export const applyCard = (
     player.currentTile = 10;
     player.isJail = true;
     player.jailRounds = 0;
-  } else if (typeof card.moveToTile === 'number') {
-    player.currentTile = card.moveToTile;
-  } else if (card.moveToNearest) {
-    const destinations = card.moveToNearest === 'railroad' ? railRoadTiles : utilityTiles;
-    player.currentTile = destinations.find(tileId => tileId > startTile) ?? destinations[0];
-  } else if (typeof card.moveBy === 'number') {
-    player.currentTile = ((player.currentTile + card.moveBy) % 40 + 40) % 40;
+  } else {
+    player.currentTile = (startTile + cardSteps(card, startTile) + 40) % 40;
   }
 
   sendToLog(state, `${playerLog(player)} drew ${deckName === 'chance' ? 'Chance' : 'Community Chest'}: ${card.message}`);
@@ -131,6 +140,7 @@ export const resolveTile = (
   diceResult: number,
   drawCard?: CardDrawer,
   rentModifiers: CardRentModifiers = {},
+  movement?: Movement,
 ): void => {
   const player = state.players[playerId];
   if (!player) return;
@@ -236,27 +246,30 @@ export const resolveTile = (
         finishTurn(state, playerId);
         break;
       }
+      const cardId = state.boardState.nextCardId++;
       state.boardState.drawnCards.push({
-        id: state.boardState.nextCardId,
+        id: cardId,
         playerId,
         deck: tile.tileType,
         message: card.message,
       });
-      state.boardState.nextCardId += 1;
       const tileBeforeCard = player.currentTile;
-      applyCard(state, playerId, card, deckName, () => {
+      const arrive = () => applyCard(state, playerId, card, deckName, () => {
         if (!state.players[playerId]) return;
         if (player.currentTile !== tileBeforeCard && !player.isJail) {
           resolveTile(state, playerId, diceResult, drawCard, {
             railroadRentMultiplier: card.railroadRentMultiplier,
             utilityRentMultiplier: card.utilityRentMultiplier,
-          });
+          }, movement);
         } else if (player.isJail) {
           nextTurn(state);
         } else {
           finishTurn(state, playerId);
         }
       });
+      const steps = cardSteps(card, tileBeforeCard);
+      if (steps && movement) movement.afterCard(cardId, steps, !!card.goToJail, arrive);
+      else arrive();
       break;
     }
     default:
@@ -272,6 +285,7 @@ export const handleJailRoll = (
   playerId: string,
   dice: DiceValue,
   drawCard?: CardDrawer,
+  movement?: Movement,
 ): void => {
   const player = state.players[playerId];
   if (!player) return;
@@ -286,13 +300,17 @@ export const handleJailRoll = (
     const leaveJail = () => {
       if (!state.players[playerId]) return;
       state.boardState.currentPlayer.hasMoved = true;
-      player.currentTile = currentTile + diceResult;
       player.isJail = false;
       player.jailRounds = 0;
       sendToLog(state, rolledDoubles
         ? `${playerLog(player)} rolled doubles and escaped jail!`
         : `${playerLog(player)} left jail after the third roll.`);
-      resolveTile(state, playerId, diceResult, drawCard);
+      const arrive = () => {
+        player.currentTile = currentTile + diceResult;
+        resolveTile(state, playerId, diceResult, drawCard, {}, movement);
+      };
+      if (movement) movement.walk(diceResult, arrive);
+      else arrive();
     };
     if (thirdAttempt && !rolledDoubles) {
       chargeDebts(state, [{ debtorId: playerId, creditorId: null, amount: 50, reason: 'bail' }], leaveJail);

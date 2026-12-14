@@ -88,6 +88,10 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     }
 
     if (isRoomPaused(room)) {
+      if (room.playback) {
+        clearTimeout(room.playback.timer);
+        room.playback.timer = undefined;
+      }
       if (room.auctionTimer) clearInterval(room.auctionTimer);
       if (room.cardTimer) clearTimeout(room.cardTimer);
       room.auctionTimer = undefined;

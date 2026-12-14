@@ -25,6 +25,8 @@ export interface Room {
   chanceDeck: CardDeck;
   chestDeck: CardDeck;
   cardTimer?: ReturnType<typeof setTimeout>;
+  afterCard?: () => void;
+  playback?: { delay: number; advance: () => void; timer?: ReturnType<typeof setTimeout> };
 }
 
 const rooms = new Map<string, Room>();

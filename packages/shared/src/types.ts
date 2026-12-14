@@ -163,6 +163,8 @@ export interface BoardState {
   logs: string[];
   diceValue: DiceValue;
   slowRoll?: { playerId: string; firstDie: Die };
+  motion?: { playerId: string; tile: number; kind: 'rolling' | 'tap' | 'fast' };
+  movementCardId?: number;
   ownedProps: Record<number, OwnedProp>;
   // House-rule cash pot collected from taxes and card penalties.
   freeParkingPot: number;

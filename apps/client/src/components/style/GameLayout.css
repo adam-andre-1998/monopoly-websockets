@@ -420,7 +420,7 @@ html:has(.modal__card[aria-modal="true"]) { overflow: hidden; }
     background: #eff3e9;
   }
   .game-actions { grid-area: actions; position: relative; overflow: auto; align-content: safe center; }
-  .game-actions .dice { grid-template-columns: auto auto; justify-content: center; gap: 1.2vmin 2vmin; }
+  .game-actions .dice { grid-template-columns: auto auto; justify-content: center; gap: calc(1.2vmin + 0.6rem) 2vmin; }
   .game-actions .dice__actions { grid-column: 1 / -1; }
   .game-actions .dice__button { min-width: 9vmin; }
   .game-actions .dice__start { position: absolute; top: var(--panel-gap); left: var(--panel-gap); }
@@ -613,7 +613,7 @@ html:has(.modal__card[aria-modal="true"]) { overflow: hidden; }
     background: transparent;
     margin: 0;
   }
-  .game-actions .dice { grid-template-columns: auto minmax(0, 1fr); }
+  .game-actions .dice { grid-template-columns: auto minmax(0, 1fr); row-gap: 1rem; }
   .game-actions .dice__actions { grid-column: 1 / -1; }
   .game-actions .dice__actions button { flex: 1; }
   .game-actions .dice__cubes { gap: 0.35rem; }
@@ -724,7 +724,7 @@ html:has(.modal__card[aria-modal="true"]) { overflow: hidden; }
   }
   @media (min-width: 380px) {
     .game-actions .dice { grid-template-columns: auto minmax(0, 1fr) auto; }
-    .game-actions .dice__actions { grid-column: auto; }
+    .game-actions .dice__actions { grid-column: auto; margin-inline-start: 0.4rem; }
     .game-actions .dice__actions button { flex: auto; max-width: 6rem; padding-inline: 0.45rem; }
     .game-actions .dice__extra { display: block; margin-left: 0; }
   }

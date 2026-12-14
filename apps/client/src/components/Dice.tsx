@@ -5,7 +5,6 @@ import { useReducedMotion } from 'framer-motion';
 import { hasPendingBoardDecision } from '@monopoly/shared';
 import './style/Dice.css';
 import stateContext from '../internal';
-import displayPositionsContext from '../displayPositionsContext';
 
 // Cube rotation (degrees) needed to bring a given face value to the front.
 const faceRotation: Record<number, { x: number; y: number }> = {
@@ -66,14 +65,7 @@ function DieCube({ value, spins, reduced, hidden }: DieCubeProps) {
 
 export default function Dice({ isMyTurn }: { isMyTurn: boolean }) {
   const { state, socketFunctions, playerId } = useContext(stateContext);
-  const displayPositions = useContext(displayPositionsContext);
   const reduced = useReducedMotion() ?? false;
-
-  // Hold off rolling until every token has finished its stepped walk, so the next
-  // player can't start moving while the previous token is still travelling.
-  const tokensSettled = Object.keys(state.players).every(
-    id => (displayPositions[id] ?? state.players[id].currentTile) === state.players[id].currentTile,
-  );
 
   // The server owns the dice now: rolling, movement and tile resolution all
   // happen server-side, so the client only asks to roll on its turn.
@@ -84,34 +76,34 @@ export default function Dice({ isMyTurn }: { isMyTurn: boolean }) {
   const isSlow = !!slow;
   const canRoll = board.gameStarted && isMyTurn
     && !hasPendingBoardDecision(board) && !board.winner
-    && (!board.currentPlayer.hasMoved || utilityRentPending)
-    && tokensSettled;
+    && (!board.currentPlayer.hasMoved || utilityRentPending);
 
+  const rolling = board.motion?.kind === 'rolling';
   const dice = board.diceValue;
   const first = slow?.firstDie ?? dice.dice1;
   const second = dice.dice2;
 
   const [spins, setSpins] = useState({ first: 0, second: 1 });
-  const previous = useRef<{ first: number; second: number; isSlow: boolean } | undefined>(undefined);
+  const previous = useRef<{ first: number; second: number; isSlow: boolean; rolling: boolean } | undefined>(undefined);
   useEffect(() => {
     const last = previous.current;
-    const facesChanged = last?.first !== first || last?.second !== second;
+    const facesChanged = (rolling && !last?.rolling) || last?.first !== first || last?.second !== second;
     const spinFirst = first > 0 && (isSlow ? !last?.isSlow : !last?.isSlow && facesChanged);
     const spinSecond = second > 0 && !isSlow && (last?.isSlow || facesChanged);
-    previous.current = { first, second, isSlow };
+    previous.current = { first, second, isSlow, rolling };
     if (spinFirst || spinSecond) {
       setSpins(count => ({
         first: count.first + Number(spinFirst),
         second: count.second + Number(spinSecond),
       }));
     }
-  }, [first, second, isSlow]);
+  }, [first, second, isSlow, rolling]);
 
   return (
     <section className="dice">
       <div className="dice__actions">
         <button className="dice__button" type="button" disabled={!canRoll || isSlow} onClick={socketFunctions.rollDice}>
-          {!isMyTurn ? 'Roll Dice' : !tokensSettled ? 'Moving…' : utilityRentPending
+          {!isMyTurn ? 'Roll Dice' : rolling ? 'Rolling…' : board.motion ? 'Moving…' : utilityRentPending
             ? 'Roll for rent' : me?.isJail ? 'Roll for doubles' : 'Roll Dice'}
         </button>
         <button className="dice__button dice__button--slow" type="button"

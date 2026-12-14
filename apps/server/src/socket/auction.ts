@@ -8,6 +8,7 @@ import {
   chooseBankruptcyDeed, continueDebtResolution, declineBankruptcyDeeds, takeReturnedCards, turnIsBlocked,
 } from '../game/debt';
 import { scheduleCardDismissal } from './cards';
+import { schedulePlayback } from './movement';
 import type { AppServer, AppSocket } from './types';
 
 const stopAuctionTimer = (room: Room): void => {
@@ -34,7 +35,9 @@ export const publishResolution = (io: AppServer, room: Room): void => {
   for (const deck of takeReturnedCards(room.state)) returnJailFreeCardToDeck(room, deck);
   startAuctionTimer(io, room);
   io.to(room.id).emit('update', room.state);
-  scheduleCardDismissal(io, room);
+  const publish = () => publishResolution(io, room);
+  schedulePlayback(io, room, publish);
+  scheduleCardDismissal(room, publish);
 };
 
 const startAuctionTimer = (io: AppServer, room: Room): void => {

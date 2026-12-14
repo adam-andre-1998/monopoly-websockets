@@ -11,6 +11,7 @@ import type {
 
 export interface ServerToClientEvents {
   update: (state: GameState) => void;
+  'token step': (tile: number) => void;
   'seat joined': (playerId: string) => void;
   'join rejected': (message: string) => void;
   'trade offer received': (offer: TradeOffer) => void;
@@ -26,6 +27,7 @@ export interface ClientToServerEvents {
   // The server rolls the dice, moves the player, and resolves the tile it lands
   // on — clients no longer generate dice or drive movement (anti-cheat).
   'roll dice': () => void;
+  'dismiss card': (cardId: number) => void;
   'slow roll': (step: 1 | 2) => void;
   'buy property': (payload: boolean) => void;
   'create trade offer': (offer: TradeOfferRequest) => void;

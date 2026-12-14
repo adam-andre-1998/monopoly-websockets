@@ -15,6 +15,8 @@ import type { AppServer, AppSocket } from './types';
 import { chargeDebts, turnIsBlocked } from '../game/debt';
 import { beginOpeningRoll, rollForTurnOrder } from '../game/openingRoll';
 import { rollDie } from '../game/dice';
+import { beginRoll, movementFor } from './movement';
+import { dismissCard } from './cards';
 import { publishResolution } from './auction';
 
 export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
@@ -65,55 +67,67 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     delete state.boardState.slowRoll;
     const diceResult = dice.dice1 + dice.dice2;
 
-    if (utilityRentPending) {
-      const utility = state.boardState.ownedProps[player.currentTile];
-      const owner = utility ? state.players[utility.id] : undefined;
-      state.boardState.diceValue = dice;
-      state.turnInfo.utilityRentPending = false;
-      const cardMultiplier = state.turnInfo.utilityRentMultiplier;
-      state.turnInfo.utilityRentMultiplier = undefined;
-      if (utility && owner && !utility.mortgaged) {
-        const ownsBothUtilities = [12, 28].every(
-          tileId => state.boardState.ownedProps[tileId]?.id === utility.id,
-        );
-        const multiplier = cardMultiplier ?? (ownsBothUtilities ? 10 : 4);
-        const rent = diceResult * multiplier;
-        sendToLog(state, `${playerLog(player)} rolled ${diceResult} for utility rent.`);
-        chargeDebts(state, [{ debtorId: id, creditorId: utility.id, amount: rent, reason: 'rent' }],
-          () => finishTurn(state, id));
-      } else {
-        finishTurn(state, id);
-      }
-      publishResolution(io, room);
-      return;
-    }
-
-    if (player.isJail) {
-      handleJailRoll(state, id, dice, deck => drawRoomCard(room, deck));
-      publishResolution(io, room);
-      return;
-    }
-
     state.boardState.diceValue = dice;
-    const rolledDouble = dice.dice1 === dice.dice2;
-    state.boardState.currentPlayer.doublesCount = rolledDouble
-      ? state.boardState.currentPlayer.doublesCount + 1
-      : 0;
-    if (state.boardState.currentPlayer.doublesCount === 3) {
-      player.isJail = true;
-      player.jailRounds = 0;
-      player.currentTile = 10;
-      sendToLog(state, `${playerLog(player)} rolled three doubles and was sent to jail.`);
-      nextTurn(state);
-      io.to(room.id).emit('update', state);
-      return;
-    }
-    state.boardState.currentPlayer.hasMoved = true;
-    sendToLog(state, `${playerLog(player)} rolled ${diceResult}.`);
-    movePlayer(state, id, diceResult);
-    resolveTile(state, id, diceResult, deck => drawRoomCard(room, deck));
+    const movement = movementFor(room, id);
+    const draw = (deck: 'chance' | 'chest') => drawRoomCard(room, deck);
+    beginRoll(room, id, () => {
+      if (utilityRentPending) {
+        const utility = state.boardState.ownedProps[player.currentTile];
+        const owner = utility ? state.players[utility.id] : undefined;
+
+        state.turnInfo.utilityRentPending = false;
+        const cardMultiplier = state.turnInfo.utilityRentMultiplier;
+        state.turnInfo.utilityRentMultiplier = undefined;
+        if (utility && owner && !utility.mortgaged) {
+          const ownsBothUtilities = [12, 28].every(
+            tileId => state.boardState.ownedProps[tileId]?.id === utility.id,
+          );
+          const multiplier = cardMultiplier ?? (ownsBothUtilities ? 10 : 4);
+          const rent = diceResult * multiplier;
+          sendToLog(state, `${playerLog(player)} rolled ${diceResult} for utility rent.`);
+          chargeDebts(state, [{ debtorId: id, creditorId: utility.id, amount: rent, reason: 'rent' }],
+            () => finishTurn(state, id));
+        } else {
+          finishTurn(state, id);
+        }
+        return;
+      }
+
+      if (player.isJail) {
+        handleJailRoll(state, id, dice, draw, movement);
+        return;
+      }
+
+      const rolledDouble = dice.dice1 === dice.dice2;
+      state.boardState.currentPlayer.doublesCount = rolledDouble
+        ? state.boardState.currentPlayer.doublesCount + 1
+        : 0;
+      if (state.boardState.currentPlayer.doublesCount === 3) {
+        player.isJail = true;
+        player.jailRounds = 0;
+        player.currentTile = 10;
+        sendToLog(state, `${playerLog(player)} rolled three doubles and was sent to jail.`);
+        nextTurn(state);
+        return;
+      }
+      state.boardState.currentPlayer.hasMoved = true;
+      sendToLog(state, `${playerLog(player)} rolled ${diceResult}.`);
+      movement.walk(diceResult, () => {
+        movePlayer(state, id, diceResult);
+        resolveTile(state, id, diceResult, draw, {}, movement);
+      });
+    });
     publishResolution(io, room);
   };
+
+  socket.on('dismiss card', cardId => {
+    const room = getActionRoom(socket.data);
+    const card = room?.state.boardState.drawnCards[0];
+    if (!room || !card || card.id !== cardId || card.playerId !== socket.data.playerId
+      || room.state.boardState.movementCardId !== cardId) return;
+    dismissCard(room, cardId);
+    publishResolution(io, room);
+  });
 
   socket.on('roll dice', () => playRoll('normal'));
   socket.on('slow roll', step => {

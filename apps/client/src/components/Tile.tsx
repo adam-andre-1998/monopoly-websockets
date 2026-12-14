@@ -2,7 +2,6 @@ import { useContext, type CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import './style/Board.css';
 import stateContext from '../internal';
-import displayPositionsContext from '../displayPositionsContext';
 import type { BoardInitTile } from './BoardInitState';
 import propertyColors from './propertyColors';
 
@@ -18,22 +17,23 @@ interface TileProps {
 // old tile to the new one (framer-motion shared-layout animation).
 function PlayerTokens({ tileId }: { tileId: number }) {
   const { state } = useContext(stateContext);
-  const displayPositions = useContext(displayPositionsContext);
+  const move = state.boardState.motion;
   const reduced = useReducedMotion() ?? false;
   return (
     <div className="player__token--wrapper">
       {Object.keys(state.players)
-        .filter(playerKey => (displayPositions[playerKey] ?? state.players[playerKey].currentTile)
+        .filter(playerKey => (move?.playerId === playerKey ? move.tile : state.players[playerKey].currentTile)
           === tileId)
         .map(playerKey => (
           <motion.div
             key={playerKey}
             layoutId={`token-${playerKey}`}
-            className="player__token"
+            className={move?.kind === 'tap' && move.playerId === playerKey && !reduced
+              ? 'player__token player__token--tap' : 'player__token'}
             style={{ backgroundColor: state.players[playerKey].color }}
             transition={reduced
               ? { duration: 0 }
-              : { type: 'tween', ease: 'linear', duration: 0.18 }}
+              : { type: 'tween', ease: 'linear', duration: move?.kind === 'fast' ? 0.09 : 0.18 }}
           >
             <span className="player__token-initial">
               {state.players[playerKey].name.slice(0, 1).toUpperCase()}

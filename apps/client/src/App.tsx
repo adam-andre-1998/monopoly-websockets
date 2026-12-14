@@ -60,12 +60,17 @@ const initialState: GameState = {
   loaded: false,
 };
 
-type Action = { type: 'updateGameState'; payload: GameState };
+type Action = { type: 'updateGameState'; payload: GameState } | { type: 'step'; tile: number };
 
 const reducer = (state: GameState, action: Action): GameState => {
   switch (action.type) {
     case 'updateGameState':
       return { ...action.payload };
+    case 'step': {
+      const board = state.boardState;
+      if (!board.motion) return state;
+      return { ...state, boardState: { ...board, motion: { ...board.motion, tile: action.tile } } };
+    }
     default:
       return state;
   }
@@ -105,12 +110,14 @@ export default function App() {
       setJoinError(message);
     };
     const onUpdate = (newState: GameState) => dispatch({ type: 'updateGameState', payload: newState });
+    const onStep = (tile: number) => dispatch({ type: 'step', tile });
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('seat joined', onSeatJoined);
     socket.on('join rejected', onJoinRejected);
     socket.on('update', onUpdate);
+    socket.on('token step', onStep);
 
     return () => {
       socket.off('connect', onConnect);
@@ -118,6 +125,7 @@ export default function App() {
       socket.off('seat joined', onSeatJoined);
       socket.off('join rejected', onJoinRejected);
       socket.off('update', onUpdate);
+      socket.off('token step', onStep);
     };
   }, []);
 

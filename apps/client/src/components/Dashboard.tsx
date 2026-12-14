@@ -1,8 +1,7 @@
-import { useContext, useState, useEffect } from 'react';
+import { useContext, useState } from 'react';
 import { canTakeBoardTurn } from '@monopoly/shared';
 import './style/Dashboard.css';
 import stateContext from '../internal';
-import displayPositionsContext from '../displayPositionsContext';
 import PlayerList from './dashboard/PlayerList';
 import BuyPrompt from './dashboard/BuyPrompt';
 import TradeModal from './dashboard/TradeModal';
@@ -18,40 +17,24 @@ import { GameOverview } from './GameViews';
 export default function Dashboard({ paused, roomCode, deedId, onCloseDeed }: {
   paused: boolean; roomCode?: string; deedId?: number; onCloseDeed: () => void;
 }) {
-  const { state, playerId } = useContext(stateContext);
-  const displayPositions = useContext(displayPositionsContext);
-
-  // The buy prompt is driven by authoritative server state, which updates the
-  // instant the move resolves — but the token is still walking there. Hold the
-  // prompt until our token has actually reached its destination tile.
+  const { state, playerId, socket } = useContext(stateContext);
   const myPlayer = typeof playerId === 'string' ? state.players[playerId] : undefined;
-  const tokenArrived = !myPlayer
-    || (displayPositions[playerId as string] ?? myPlayer.currentTile) === myPlayer.currentTile;
-
-  // Every token has finished its stepped walk when each player's displayed tile
-  // matches the authoritative server tile.
-  const tokensSettled = Object.keys(state.players).every(
-    id => (displayPositions[id] ?? state.players[id].currentTile) === state.players[id].currentTile,
-  );
-
-  // The server flips `currentPlayer` the instant a move resolves, but a token may
-  // still be walking to its landing tile. Hold the "now playing" indicator on the
-  // last value until every token has settled, so the turn hand-off doesn't spoil
-  // watching the current token finish moving.
-  const serverActiveId = state.boardState.currentPlayer.id;
-  const [activePlayerId, setActivePlayerId] = useState(serverActiveId);
+  const activePlayerId = state.boardState.currentPlayer.id;
   const [tradeTargetId, setTradeTargetId] = useState<string | false>(false);
   const [dismissedCardId, setDismissedCardId] = useState<number>();
   const [openingResultClosed, setOpeningResultClosed] = useState(false);
-  useEffect(() => {
-    if (tokensSettled) setActivePlayerId(serverActiveId);
-  }, [tokensSettled, serverActiveId]);
-
   const board = state.boardState;
   const drawnCard = board.drawnCards[0];
   const card = drawnCard?.id !== dismissedCardId ? drawnCard : undefined;
-  const dismissCard = () => setDismissedCardId(card?.id);
-  const pendingBuy = serverActiveId === playerId && state.turnInfo.canBuyProp;
+  const dismissCard = () => {
+    if (!card) return;
+    if (card.playerId === playerId && card.id === board.movementCardId) {
+      socket.emit('dismiss card', card.id);
+    } else {
+      setDismissedCardId(card.id);
+    }
+  };
+  const pendingBuy = activePlayerId === playerId && state.turnInfo.canBuyProp;
   const editTrade = typeof tradeTargetId === 'string' && state.players[tradeTargetId]?.completedFirstLap
     && myPlayer?.completedFirstLap
     && canTakeBoardTurn(board, playerId);
@@ -64,9 +47,9 @@ export default function Dashboard({ paused, roomCode, deedId, onCloseDeed }: {
     if (board.auction) return 'auction';
     if (card) return 'card';
     if (board.pendingDebt || board.bankruptcyOffer) return 'debt';
-    if (pendingBuy) return tokenArrived ? 'buy' : 'moving';
+    if (pendingBuy) return 'buy';
     if (board.openingRollResult && !openingResultClosed) return 'opening';
-    if (board.slowRoll) return 'rolling';
+    if (board.slowRoll || board.motion || board.movementCardId) return 'rolling';
     if (editTrade) return 'trade';
     return deedId !== undefined ? 'deed' : 'incoming';
   })();
