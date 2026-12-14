@@ -31,6 +31,7 @@ export interface ClientToServerEvents {
   // on — clients no longer generate dice or drive movement (anti-cheat).
   'roll dice': () => void;
   'dismiss card': (cardId: number) => void;
+  'flip card': (cardId: number) => void;
   'slow roll': (step: 1 | 2) => void;
   'buy property': (payload: boolean) => void;
   'create trade offer': (offer: TradeOfferRequest) => void;

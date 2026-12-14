@@ -334,16 +334,103 @@ html:has(.modal__card[aria-modal="true"]) { overflow: hidden; }
 .trade-response .modal__actions button { flex: 1; }
 
 .modal__card.card-announcement {
-  width: min(calc(100vw - 2rem), 24rem);
-  min-height: min(18rem, 82dvh);
-  max-height: 88dvh;
-  padding: 3.2rem 1.1rem 1.3rem;
-  border-width: 0.35rem;
-  border-radius: 1rem;
+  --stock: #fff6dd;
+  --accent: #f79b54;
+  --print: #402417;
+  width: min(100%, 28rem);
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+  perspective: 75rem;
 }
-.card-announcement__deck { font-size: 1.03rem; }
-.card-announcement__illustration { width: 3.4rem; height: 3.4rem; margin: 0.8rem 0; font-size: 1.9rem; }
-.card-announcement__message { max-width: 34ch; font-size: 1.08rem; }
+.card-announcement--chest.card-announcement {
+  --accent: #8ed3ec;
+  --print: #12334c;
+}
+.card-announcement .card-announcement__player {
+  justify-content: center;
+  width: fit-content;
+  margin: 0 auto 0.85rem;
+  padding: 0.35rem 0.85rem 0.35rem 0.4rem;
+  border-radius: 1.5rem;
+  background: var(--felt-deep);
+  color: var(--paper);
+}
+.draw-card {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 720ms cubic-bezier(.22,.65,.25,1);
+}
+.draw-card[data-revealed="true"] { transform: rotateY(180deg); }
+.draw-face {
+  position: relative;
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 0.6rem;
+  min-width: 0;
+  min-height: min(18rem, 65dvh);
+  max-height: calc(100dvh - 7rem);
+  overflow: auto;
+  padding: 1.35rem 1.5rem;
+  color: var(--print);
+  background: linear-gradient(125deg, #fff3, transparent 55%, #46270512), var(--accent);
+  border: 0.3rem solid var(--stock);
+  border-radius: 0.95rem;
+  outline: 3px double currentColor;
+  outline-offset: -0.85rem;
+  box-shadow: 0 3px #d4c6ad, 0 5px #958b78, 0 1.1rem 2.5rem #0006;
+  backface-visibility: hidden;
+}
+.draw-front {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, #fffefa, var(--stock));
+  border-color: var(--accent);
+}
+.draw-face h2 {
+  font: 900 clamp(1.2rem, 5.8vw, 1.8rem)/1.1 Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+.draw-art { flex: none; width: min(60%, 13rem, 31dvh); }
+.draw-front h2 { font-size: 1.1rem; padding-inline: 2rem; }
+.draw-front .draw-art { width: min(36%, 7rem, 19dvh); }
+.draw-front .card-announcement__close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  border: 0;
+  background: transparent;
+}
+.draw-message {
+  max-width: 34ch;
+  font-size: clamp(1rem, 4.4vw, 1.18rem);
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.draw-flip {
+  min-width: 8.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1.4rem;
+  border: 1px solid var(--print);
+  border-radius: 2rem;
+  background: var(--print);
+  color: var(--stock);
+  font-size: 1rem;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #0003;
+}
+.draw-flip:hover { filter: brightness(1.3); }
+.draw-wait { font-weight: 700; }
+@media (prefers-reduced-motion: reduce) {
+  .draw-card { transition: none; }
+}
 
 .deed-dialog {
   width: min(100%, 34rem);

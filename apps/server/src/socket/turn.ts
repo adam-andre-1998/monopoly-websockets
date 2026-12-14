@@ -17,7 +17,7 @@ import { chargeDebts, turnIsBlocked } from '../game/debt';
 import { beginOpeningRoll, rollForTurnOrder } from '../game/openingRoll';
 import { rollDie } from '../game/dice';
 import { beginRoll, movementFor } from './movement';
-import { dismissCard } from './cards';
+import { dismissCard, flipCard } from './cards';
 import { publishResolution } from './auction';
 
 export function playSavedRoll(room: Room, id: string): void {
@@ -127,6 +127,12 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     playSavedRoll(room, id);
     publishResolution(io, room);
   };
+
+  socket.on('flip card', cardId => {
+    const room = getActionRoom(socket.data);
+    const id = socket.data.playerId;
+    if (room && id && flipCard(room, id, cardId)) publishResolution(io, room);
+  });
 
   socket.on('dismiss card', cardId => {
     const room = getActionRoom(socket.data);

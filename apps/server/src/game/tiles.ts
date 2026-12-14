@@ -247,13 +247,16 @@ export const resolveTile = (
         break;
       }
       const cardId = state.boardState.nextCardId++;
+      // Live turns pause here. The private card stays in room.lastDraw until
+      // the drawing seat reveals it, including after a saved game is restored.
       state.boardState.drawnCards.push({
         id: cardId,
         playerId,
         deck: tile.tileType,
-        message: card.message,
+        faceDown: !!movement,
+        message: movement ? '' : card.message,
       });
-      resolveDrawnCard(state, playerId, diceResult, card, deckName, cardId, drawCard, movement);
+      if (!movement) resolveDrawnCard(state, playerId, diceResult, card, deckName, cardId, drawCard);
       break;
     }
     default:

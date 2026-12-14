@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useModalMotion } from './dashboard/useModalMotion';
 
 const controls = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]';
@@ -11,17 +11,15 @@ interface GameDialogProps {
   overlayClassName?: string;
   style?: CSSProperties;
   onDismiss?: () => void;
-  reveal?: boolean;
 }
 
 export default function GameDialog({
-  titleId, children, className = '', overlayClassName = '', style, onDismiss, reveal,
+  titleId, children, className = '', overlayClassName = '', style, onDismiss,
 }: GameDialogProps) {
   const content = useRef<HTMLElement>(null);
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;
   const { backdropMotion, modalMotion } = useModalMotion();
-  const reduced = useReducedMotion() ?? false;
 
   useEffect(() => {
     const dialog = content.current;
@@ -68,9 +66,7 @@ export default function GameDialog({
         aria-labelledby={titleId}
         tabIndex={-1}
         style={style}
-        {...(reveal && !reduced
-          ? { initial: { opacity: 0, scale: 0.8, rotateY: 55 }, animate: { opacity: 1, scale: 1, rotateY: 0 } }
-          : modalMotion)}
+        {...modalMotion}
       >
         {children}
       </motion.section>

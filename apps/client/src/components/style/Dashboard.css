@@ -662,53 +662,6 @@
   perspective: 100vmin;
 }
 
-.card-announcement {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: min(46vmin, 88vw);
-  min-height: 31vmin;
-  padding: 4vmin 4vmin 3vmin;
-  border: 0.8vmin solid #f5e9c8;
-  border-radius: 1.2vmin;
-  box-shadow: 0 2vmin 8vmin rgba(0, 0, 0, 0.45);
-  text-align: center;
-  transform-style: preserve-3d;
-}
-
-.card-announcement--chance {
-  background: linear-gradient(145deg, #fff7dc, #f2c16a);
-  color: #523712;
-}
-
-.card-announcement--chest {
-  background: linear-gradient(145deg, #e5f1ff, #95b9df);
-  color: #183a61;
-}
-
-.card-announcement__close {
-  position: absolute;
-  top: 0.7vmin;
-  right: 1vmin;
-  padding: 0 0.5vmin;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-size: 3.5vmin;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.card-announcement__deck {
-  margin: 0;
-  font-size: 2.2vmin;
-  font-weight: 900;
-  letter-spacing: 0.2vmin;
-  text-transform: uppercase;
-}
-
 .card-announcement__player,
 .auction-card-note__player {
   display: flex;
@@ -730,23 +683,4 @@
   color: white;
   font-size: 0.85rem;
   text-shadow: 0 1px 2px #0008;
-}
-
-.card-announcement__illustration {
-  display: grid;
-  place-items: center;
-  width: 8vmin;
-  height: 8vmin;
-  margin: 2vmin 0;
-  border: 0.35vmin solid currentColor;
-  border-radius: 50%;
-  font-size: 5vmin;
-}
-
-.card-announcement__message {
-  max-width: 38vmin;
-  margin: 0;
-  font-size: 2.1vmin;
-  font-weight: 700;
-  line-height: 1.45;
 }

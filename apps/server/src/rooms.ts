@@ -35,7 +35,9 @@ export interface Room {
 
 const rooms = new Map<string, Room>();
 
-const freshColors = (): string[] => [
+// Seats take colors from the end, preserving the original join order.
+const seatColors = [
+  'purple',
   'black',
   'white',
   'orange',
@@ -44,6 +46,7 @@ const freshColors = (): string[] => [
   'green',
   'yellow',
 ];
+export const MAX_PLAYERS = seatColors.length;
 
 const freshState = (): GameState => ({
   boardState: {
@@ -118,7 +121,7 @@ export const normalizeRoomId = (raw: unknown): string => {
 export const createRoom = (id: string): Room => ({
   id,
   state: freshState(),
-  colors: freshColors(),
+  colors: [...seatColors],
   connections: new Map(),
   publishedLogCount: 0,
   pendingTrades: new Map(),

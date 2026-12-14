@@ -9,9 +9,12 @@ import { playSavedRoll } from './turn';
 function restore(id: string, save: Save): Room {
   if (save.version !== 1) throw new Error('Unsupported game save');
   const room = createRoom(id);
-  const { state, colors, chanceDeck, chestDeck, lastDraw, debt, revision } = save;
-  Object.assign(room, { state, colors, chanceDeck, chestDeck, lastDraw, revision });
+  const { state, chanceDeck, chestDeck, lastDraw, debt, revision } = save;
+  Object.assign(room, { state, chanceDeck, chestDeck, lastDraw, revision });
   const board = state.boardState;
+  // Rebuild the pool so lobbies saved with the old seven-color palette can fill seat eight.
+  const seats = [...Object.values(state.players), ...Object.values(board.finishedPlayers)];
+  room.colors = room.colors.filter(color => !seats.some(seat => seat.color === color));
   const playerId = board.currentPlayer.id;
   const dice = board.diceValue;
   const total = dice.dice1 + dice.dice2;

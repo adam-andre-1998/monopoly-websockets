@@ -1,5 +1,5 @@
 import { escapeHtml, sanitizeName, sendToLog, playerLog } from '../game';
-import { createRoom, getRoom, deleteRoom, isRoomPaused, normalizeRoomId, type Room } from '../rooms';
+import { createRoom, getRoom, deleteRoom, isRoomPaused, MAX_PLAYERS, normalizeRoomId, type Room } from '../rooms';
 import { openRoom } from './recovery';
 import { checkpoint, savesEnabled } from '../saves';
 import type { AppServer, AppSocket } from './types';
@@ -48,11 +48,16 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
 
     const playerId = existing?.[0] ?? socket.id;
     if (!existing) {
+      const color = state.boardState.players.length < MAX_PLAYERS ? room.colors.pop() : undefined;
+      if (!color) {
+        socket.emit('join rejected', `This room is full (${MAX_PLAYERS} players). Try another room code.`);
+        return;
+      }
       state.players[playerId] = {
         name,
         completedFirstLap: false,
         currentTile: 0,
-        color: room.colors.pop() ?? 'grey',
+        color,
         accountBalance: 1500,
         isJail: false,
         jailRounds: 0,
@@ -80,11 +85,13 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     if (!room || !id || !room.state.boardState.winner || !room.state.players[id]
       || room.connections.get(id) !== socket.id) return;
     const { connections, state } = room;
+    if (connections.size > MAX_PLAYERS) return;
     const fresh = createRoom(room.id);
     for (const playerId of connections.keys()) {
       const previous = state.players[playerId] ?? state.boardState.finishedPlayers[playerId];
       if (!previous) continue;
-      const { name, color } = previous;
+      const { name } = previous;
+      const color = fresh.colors.includes(previous.color) ? previous.color : fresh.colors[0];
       fresh.colors = fresh.colors.filter(candidate => candidate !== color);
       fresh.state.players[playerId] = {
         name, color, completedFirstLap: false, currentTile: 0, accountBalance: 1500,

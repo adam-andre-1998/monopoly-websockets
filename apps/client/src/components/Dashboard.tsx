@@ -27,7 +27,7 @@ export default function Dashboard({ paused, roomCode, deedId, onCloseDeed }: {
   const drawnCard = board.drawnCards[0];
   const card = drawnCard?.id !== dismissedCardId ? drawnCard : undefined;
   const dismissCard = () => {
-    if (!card) return;
+    if (!card || card.faceDown) return;
     if (card.playerId === playerId && card.id === board.movementCardId) {
       socket.emit('dismiss card', card.id);
     } else {
@@ -42,7 +42,7 @@ export default function Dashboard({ paused, roomCode, deedId, onCloseDeed }: {
   // card reveal, so show the card inside the auction while bids are open.
   const prompt = (() => {
     if (paused || !state.loaded) return 'paused';
-    if (board.winner) return 'winner';
+    if (board.winner) return card ? 'card' : 'winner';
     if (board.openingRoll) return 'opening';
     if (board.auction) return 'auction';
     if (card) return 'card';
@@ -82,7 +82,12 @@ export default function Dashboard({ paused, roomCode, deedId, onCloseDeed }: {
           {prompt === 'opening' && <OpeningRollPanel onClose={() => setOpeningResultClosed(true)} />}
           {prompt === 'debt' && <DebtPanel />}
           {prompt === 'winner' && <WinnerBanner />}
-          {prompt === 'card' && card && <CardAnnouncement key={card.id} card={card} player={state.players[card.playerId]} onDismiss={dismissCard} />}
+          {prompt === 'card' && card && (
+            <CardAnnouncement key={card.id} card={card}
+              player={state.players[card.playerId] ?? board.finishedPlayers[card.playerId]}
+              onFlip={card.playerId === playerId ? () => socket.emit('flip card', card.id) : undefined}
+              onDismiss={dismissCard} />
+          )}
           {prompt === 'deed' && deedId !== undefined && <DeedDialog key={deedId} id={deedId} onClose={onCloseDeed} />}
         </section>
       </section>
