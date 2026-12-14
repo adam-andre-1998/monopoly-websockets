@@ -3,6 +3,7 @@ import { colorGroups, hasBuildingsInPropertyGroup, mortgageAmount, mortgageFee, 
 import stateContext from '../../internal';
 import GameDialog from '../GameDialog';
 import { formatMoney } from './format';
+import propertyColors from '../propertyColors';
 
 export default function DebtPanel() {
   const { state, socket, playerId } = useContext(stateContext);
@@ -42,7 +43,7 @@ export default function DebtPanel() {
                 if (!canSell && !canMortgage && !groupSale) return null;
                 return (
                   <li key={id}>
-                    <strong>{tile.streetName}</strong>
+                    <strong className="debt-panel__property"><span className="debt-panel__property-color" style={{ backgroundColor: propertyColors[tile.color ?? ''] ?? '#777' }} aria-hidden="true" />{tile.streetName}</strong>
                     <div className="debt-panel__actions">
                       {canSell && <button type="button" onClick={() => socket.emit('raise debt cash', id, 'sell')}>
                         Sell {deed.houses === 5 ? 'hotel' : 'house'} for {formatMoney(Math.floor((tile.houseCost ?? 0) / 2))}
@@ -74,7 +75,7 @@ export default function DebtPanel() {
                   const immediateCost = unmortgageAmount(price);
                   return (
                     <li key={id}>
-                      <strong>{tile.streetName}</strong>
+                      <strong className="debt-panel__property"><span className="debt-panel__property-color" style={{ backgroundColor: propertyColors[tile.color ?? ''] ?? '#777' }} aria-hidden="true" />{tile.streetName}</strong>
                       <div className="debt-panel__actions">
                         <button type="button" disabled={creditor.accountBalance < fee} onClick={() => socket.emit('bankruptcy deed', id, 'mortgaged')}>
                           Buy mortgaged for {formatMoney(fee)}

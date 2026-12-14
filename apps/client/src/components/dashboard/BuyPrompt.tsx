@@ -3,6 +3,7 @@ import { tileState } from '@monopoly/shared';
 import stateContext from '../../internal';
 import GameDialog from '../GameDialog';
 import { formatMoney } from './format';
+import propertyColors from '../propertyColors';
 
 export default function BuyPrompt() {
   const { state, socketFunctions, playerId } = useContext(stateContext);
@@ -16,7 +17,7 @@ export default function BuyPrompt() {
     <GameDialog titleId="buy-deed-title" className="modal__card--offers">
       <header className="game-dialog__heading">
         <p className="game-eyebrow">Unowned property</p>
-        <h2 id="buy-deed-title">{tile.streetName}</h2>
+        <h2 id="buy-deed-title" className="debt-panel__property"><span className="debt-panel__property-color" style={{ backgroundColor: propertyColors[tile.color ?? ''] ?? '#777' }} aria-hidden="true" />{tile.streetName}</h2>
       </header>
       <div className="game-dialog__metrics">
         <div><span>Price</span><strong>{formatMoney(price)}</strong></div>

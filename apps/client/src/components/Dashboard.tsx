@@ -13,9 +13,10 @@ import CardAnnouncement from './dashboard/CardAnnouncement';
 import DebtPanel from './dashboard/DebtPanel';
 import OpeningRollPanel from './dashboard/OpeningRollPanel';
 import DeedDialog from './DeedDialog';
+import { GameOverview } from './GameViews';
 
-export default function Dashboard({ paused, deedId, onCloseDeed }: {
-  paused: boolean; deedId?: number; onCloseDeed: () => void;
+export default function Dashboard({ paused, roomCode, deedId, onCloseDeed }: {
+  paused: boolean; roomCode?: string; deedId?: number; onCloseDeed: () => void;
 }) {
   const { state, playerId } = useContext(stateContext);
   const displayPositions = useContext(displayPositionsContext);
@@ -74,6 +75,7 @@ export default function Dashboard({ paused, deedId, onCloseDeed }: {
     <section className="center__dashboard--container">
       <section className="center__dashboard">
         <article className="center__dashboard--img" aria-hidden="true" />
+        <GameOverview roomCode={roomCode} />
         <aside className="center__building-bank" aria-label={`Bank supply: ${state.boardState.housesAvailable} houses and ${state.boardState.hotelsAvailable} hotels available`}>
           <span className="center__building-bank-title">Bank supply</span>
           <span className="center__building-bank-item"><span className="building-icon building-icon--house" aria-hidden="true" /> {state.boardState.housesAvailable} houses</span>
@@ -91,12 +93,12 @@ export default function Dashboard({ paused, deedId, onCloseDeed }: {
           <IncomingTradeOffers visible={prompt === 'incoming'} />
           {prompt === 'auction' && board.auction && (
             <AuctionPanel key={`${board.auction.tileID}-${board.auction.building?.kind ?? 'deed'}`}
-              auction={board.auction} card={card} onDismissCard={dismissCard} />
+              auction={board.auction} card={card} cardPlayer={card ? state.players[card.playerId] : undefined} onDismissCard={dismissCard} />
           )}
           {prompt === 'opening' && <OpeningRollPanel onClose={() => setOpeningResultClosed(true)} />}
           {prompt === 'debt' && <DebtPanel />}
           {prompt === 'winner' && <WinnerBanner />}
-          {prompt === 'card' && card && <CardAnnouncement key={card.id} card={card} onDismiss={dismissCard} />}
+          {prompt === 'card' && card && <CardAnnouncement key={card.id} card={card} player={state.players[card.playerId]} onDismiss={dismissCard} />}
           {prompt === 'deed' && deedId !== undefined && <DeedDialog key={deedId} id={deedId} onClose={onCloseDeed} />}
         </section>
       </section>

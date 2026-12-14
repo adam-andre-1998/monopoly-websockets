@@ -8,7 +8,7 @@ export const canOpenDeed = (id: number): boolean => {
   return type === 'normal' || type === 'railroad' || type === 'company';
 };
 
-export function GameOverview() {
+export function GameOverview({ roomCode }: { roomCode?: string }) {
   const { state, playerId } = useContext(stateContext);
   const board = state.boardState;
   const active = state.players[board.currentPlayer.id];
@@ -33,6 +33,7 @@ export function GameOverview() {
         <span>Free Parking</span>
         <strong>{formatMoney(board.freeParkingPot)}</strong>
       </div>
+      {roomCode && <div className="game-stat game-stat--room"><span>Room</span><strong>{roomCode}</strong></div>}
     </section>
   );
 }

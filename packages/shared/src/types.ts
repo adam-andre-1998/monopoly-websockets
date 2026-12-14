@@ -212,6 +212,7 @@ export interface TradeOfferResult {
 
 export interface DrawnCard {
   id: number;
+  playerId: string;
   deck: 'chance' | 'chest';
   message: string;
 }

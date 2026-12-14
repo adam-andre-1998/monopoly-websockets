@@ -238,6 +238,7 @@ export const resolveTile = (
       }
       state.boardState.drawnCards.push({
         id: state.boardState.nextCardId,
+        playerId,
         deck: tile.tileType,
         message: card.message,
       });

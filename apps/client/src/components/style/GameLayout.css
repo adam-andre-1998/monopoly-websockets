@@ -25,8 +25,48 @@ button:disabled { cursor: not-allowed; }
 button { touch-action: manipulation; }
 
 .game-layout { position: relative; }
-.game-header, .game-navigation, .game-overview, .game-board__inlay,
+.game-header, .game-navigation, .game-board__inlay,
 .game-activity__title { display: none; }
+.game-overview {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.7vmin;
+  box-sizing: border-box;
+  width: 50%;
+  min-height: 7.5vmin;
+  padding: 0;
+  transform: none;
+}
+.game-stat {
+  display: grid;
+  align-content: center;
+  gap: 0.25vmin;
+  min-width: 0;
+  padding: 0.7vmin 1vmin;
+  border: 1px solid rgba(30, 70, 35, 0.32);
+  border-radius: 1vmin;
+  background: rgba(248, 255, 240, 0.96);
+  box-shadow: 0 0.3vmin 0.8vmin rgba(0, 0, 0, 0.18);
+  color: #27432a;
+  font-size: 1.2vmin;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.game-stat span {
+  color: #49624b;
+  font-size: 1vmin;
+  font-weight: 700;
+}
+.game-stat strong {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35vmin;
+}
 .game-actions, .game-dialogs { display: contents; }
 .game-actions .dice__start { display: none; }
 .dice__extra { display: block; }
@@ -573,6 +613,7 @@ html:has(.modal__card[aria-modal="true"]) { overflow: hidden; }
 
   .game-overview, .center__room, .center__dashboard__block--players,
   .center__building-bank, .center__deck-counts { display: none; }
+  .game-stat--room { display: none; }
   [data-view="board"] .game-overview {
     display: grid;
     grid-auto-flow: column;
@@ -598,6 +639,17 @@ html:has(.modal__card[aria-modal="true"]) { overflow: hidden; }
   .game-stat strong { font-size: clamp(0.9rem, 3.7vw, 1.1rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .game-stat--turn { border-color: #edc78152; background: var(--felt-panel); color: var(--paper); }
   .game-stat--turn span { color: var(--gold); }
+  .game-overview {
+    position: static;
+    left: auto;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    transform: none;
+  }
 
   .center__dashboard--container, .center__dashboard { display: contents; }
   .center__dashboard--img { display: none; }

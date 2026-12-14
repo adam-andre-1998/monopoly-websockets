@@ -4,14 +4,16 @@ import stateContext from '../../internal';
 import GameDialog from '../GameDialog';
 import { cardDeckLabel } from './CardAnnouncement';
 import { formatMoney } from './format';
+import propertyColors from '../propertyColors';
 
 interface AuctionPanelProps {
   auction: Auction;
   card?: DrawnCard;
+  cardPlayer?: { name: string; color: string };
   onDismissCard: () => void;
 }
 
-export default function AuctionPanel({ auction, card, onDismissCard }: AuctionPanelProps) {
+export default function AuctionPanel({ auction, card, cardPlayer, onDismissCard }: AuctionPanelProps) {
   const { state, socketFunctions, playerId } = useContext(stateContext);
   const [bidInput, setBidInput] = useState('');
   const [tileInput, setTileInput] = useState<number>();
@@ -35,7 +37,7 @@ export default function AuctionPanel({ auction, card, onDismissCard }: AuctionPa
       <header className="game-dialog__heading auction-dialog__header">
         <div>
           <p className="game-eyebrow">{building ? 'Building auction' : 'Property auction'}</p>
-          <h2 id="auction-title">{building ? `Last ${building.kind}` : auction.tileName}</h2>
+          <h2 id="auction-title" className="debt-panel__property">{!building && <span className="debt-panel__property-color" style={{ backgroundColor: propertyColors[tileState[auction.tileID]?.color ?? ''] ?? '#777' }} aria-hidden="true" />}{building ? `Last ${building.kind}` : auction.tileName}</h2>
         </div>
         <span className={`auction-clock${auction.timer <= 5 ? ' auction-clock--short' : ''}`}
           role="timer" aria-label={`${auction.timer} seconds remaining`}>{auction.timer}s</span>
@@ -45,7 +47,7 @@ export default function AuctionPanel({ auction, card, onDismissCard }: AuctionPa
       </div>
       {card && (
         <aside className="auction-card-note" aria-label="Card drawn">
-          <div><b>{cardDeckLabel(card)}</b><p>{card.message}</p></div>
+          <div><b>{cardDeckLabel(card)}</b>{cardPlayer && <p className="auction-card-note__player"><span className="card-announcement__player-icon" style={{ backgroundColor: cardPlayer.color }} aria-hidden="true">{cardPlayer.name.slice(0, 1).toUpperCase()}</span>{cardPlayer.name} drew this card</p>}<p>{card.message}</p></div>
           <button type="button" aria-label="Close card" onClick={onDismissCard}>×</button>
         </aside>
       )}
