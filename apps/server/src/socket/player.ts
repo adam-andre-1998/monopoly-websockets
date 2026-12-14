@@ -10,7 +10,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       const room = getRoom(joinedRoom);
       if (room) {
         socket.emit('seat joined', joinedId);
-        socket.emit('update', room.state);
+        socket.emit('update', room.state, 0);
       }
       return;
     }
@@ -61,7 +61,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     socket.data.roomId = roomId;
     void socket.join(roomId);
     socket.emit('seat joined', playerId);
-    publishResolution(io, room);
+    publishResolution(io, room, socket);
   });
 
   socket.on('disconnect', () => {

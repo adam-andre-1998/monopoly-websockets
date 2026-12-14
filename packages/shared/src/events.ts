@@ -10,7 +10,8 @@ import type {
 } from './types';
 
 export interface ServerToClientEvents {
-  update: (state: GameState) => void;
+  // boardState.logs starts at logOffset. Zero replaces the client's history.
+  update: (state: GameState, logOffset: number) => void;
   'token step': (tile: number) => void;
   'seat joined': (playerId: string) => void;
   'join rejected': (message: string) => void;

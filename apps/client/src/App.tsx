@@ -60,12 +60,19 @@ const initialState: GameState = {
   loaded: false,
 };
 
-type Action = { type: 'updateGameState'; payload: GameState } | { type: 'step'; tile: number };
+type Action = { type: 'updateGameState'; payload: GameState; logOffset: number } | { type: 'step'; tile: number };
 
 const reducer = (state: GameState, action: Action): GameState => {
   switch (action.type) {
-    case 'updateGameState':
-      return { ...action.payload };
+    case 'updateGameState': {
+      const { payload, logOffset } = action;
+      if (!logOffset) return payload;
+      const previous = state.boardState.logs;
+      const incoming = payload.boardState.logs;
+      const prefix = previous.length === logOffset ? previous : previous.slice(0, logOffset);
+      const logs = incoming.length ? prefix.concat(incoming) : prefix;
+      return { ...payload, boardState: { ...payload.boardState, logs } };
+    }
     case 'step': {
       const board = state.boardState;
       if (!board.motion) return state;
@@ -109,7 +116,8 @@ export default function App() {
       setJoining(false);
       setJoinError(message);
     };
-    const onUpdate = (newState: GameState) => dispatch({ type: 'updateGameState', payload: newState });
+    const onUpdate = (payload: GameState, logOffset: number) =>
+      dispatch({ type: 'updateGameState', payload, logOffset });
     const onStep = (tile: number) => dispatch({ type: 'step', tile });
 
     socket.on('connect', onConnect);

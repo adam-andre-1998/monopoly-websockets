@@ -1,6 +1,7 @@
 import { escapeHtml, playerLog, sendToLog } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import { broadcastUpdate } from './update';
 
 export function registerChatHandlers(io: AppServer, socket: AppSocket): void {
   // Chat message.
@@ -23,6 +24,6 @@ export function registerChatHandlers(io: AppServer, socket: AppSocket): void {
     } else {
       sendToLog(state, `<span style="color:grey" class="log-chat-name">Spectator</span> says: ${safeMessage}`);
     }
-    io.to(room.id).emit('update', state);
+    broadcastUpdate(io, room);
   });
 }

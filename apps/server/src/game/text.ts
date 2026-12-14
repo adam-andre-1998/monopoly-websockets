@@ -42,5 +42,5 @@ export const propertyLog = (tile: Pick<Tile, 'streetName' | 'color'>): string =>
 
 // Append a message to a room's game log.
 export const sendToLog = (state: GameState, text: string): void => {
-  state.boardState.logs = [...state.boardState.logs, `${date()} - ${text}`];
+  state.boardState.logs.push(`${date()} - ${text}`);
 };

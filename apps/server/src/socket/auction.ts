@@ -9,6 +9,7 @@ import {
 } from '../game/debt';
 import { scheduleCardDismissal } from './cards';
 import { schedulePlayback } from './movement';
+import { broadcastUpdate } from './update';
 import type { AppServer, AppSocket } from './types';
 
 const stopAuctionTimer = (room: Room): void => {
@@ -31,10 +32,10 @@ export const beginAuction = (io: AppServer, room: Room, tileID: number, initiato
   publishResolution(io, room);
 };
 
-export const publishResolution = (io: AppServer, room: Room): void => {
+export const publishResolution = (io: AppServer, room: Room, joining?: AppSocket): void => {
   for (const deck of takeReturnedCards(room.state)) returnJailFreeCardToDeck(room, deck);
   startAuctionTimer(io, room);
-  io.to(room.id).emit('update', room.state);
+  broadcastUpdate(io, room, joining);
   const publish = () => publishResolution(io, room);
   schedulePlayback(io, room, publish);
   scheduleCardDismissal(room, publish);
@@ -53,7 +54,7 @@ const startAuctionTimer = (io: AppServer, room: Room): void => {
       endAuction(io, room);
       return;
     }
-    io.to(room.id).emit('update', room.state);
+    broadcastUpdate(io, room);
   }, 1000);
 };
 
@@ -128,7 +129,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
       endAuction(io, room);
       return;
     }
-    io.to(room.id).emit('update', state);
+    broadcastUpdate(io, room);
   });
 
   // Decline to bid (for now). The auction only ends when everyone except the
@@ -156,6 +157,6 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
       endAuction(io, room);
       return;
     }
-    io.to(room.id).emit('update', state);
+    broadcastUpdate(io, room);
   });
 }

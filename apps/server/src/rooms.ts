@@ -19,6 +19,7 @@ export interface Room {
   state: GameState;
   colors: string[];
   connections: Map<string, string>;
+  publishedLogCount: number;
   // Interval handle for a running property auction's countdown, if any.
   auctionTimer?: ReturnType<typeof setInterval>;
   pendingTrades: Map<string, TradeOffer>;
@@ -118,6 +119,7 @@ export const getOrCreateRoom = (id: string): Room => {
       state: freshState(),
       colors: freshColors(),
       connections: new Map(),
+      publishedLogCount: 0,
       pendingTrades: new Map(),
       chanceDeck: freshDeck(chanceCards),
       chestDeck: freshDeck(chestCards),

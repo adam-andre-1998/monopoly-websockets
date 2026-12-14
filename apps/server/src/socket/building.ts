@@ -10,6 +10,7 @@ import { startBuildingAuction } from '../game/auction';
 import { continueDebtResolution } from '../game/debt';
 import { getActionRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import { broadcastUpdate } from './update';
 import { publishResolution } from './auction';
 
 export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void {
@@ -59,6 +60,6 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     const { state } = room;
     if (!canTakeBoardTurn(state.boardState, playerId) || !Number.isInteger(tileID)) return;
     unmortgageProperty(state, playerId, tileID);
-    io.to(room.id).emit('update', state);
+    broadcastUpdate(io, room);
   });
 }

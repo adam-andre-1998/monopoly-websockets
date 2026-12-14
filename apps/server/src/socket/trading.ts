@@ -3,6 +3,7 @@ import { hasBuildingsInPropertyGroup, tileState, type GameState, type TradeOffer
 import { playerLog, propertyLog, sendToLog } from '../game';
 import { getActionRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import { broadcastUpdate } from './update';
 import { turnIsBlocked } from '../game/debt';
 
 const validCash = (amount: number): boolean => Number.isSafeInteger(amount) && amount >= 0;
@@ -53,7 +54,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     room.pendingTrades.set(offer.offerId, offer);
     sendToLog(state, `${playerLog(proposer)} sent a trade offer to ${playerLog(target)}.`);
     io.sockets.sockets.get(room.connections.get(offer.toPlayerId) ?? '')?.emit('trade offer received', offer);
-    io.to(room.id).emit('update', state);
+    broadcastUpdate(io, room);
   });
 
   socket.on('decline trade offer', (offerId) => {
@@ -68,7 +69,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     io.sockets.sockets.get(room.connections.get(offer.fromPlayerId) ?? '')?.emit('trade offer result', {
       offerId, accepted: false, responderName,
     });
-    io.to(room.id).emit('update', room.state);
+    broadcastUpdate(io, room);
   });
 
   socket.on('accept trade offer', (offerId) => {
@@ -119,6 +120,6 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     io.sockets.sockets.get(room.connections.get(offer.fromPlayerId) ?? '')?.emit('trade offer result', {
       offerId, accepted: true, responderName: recipient.name,
     });
-    io.to(room.id).emit('update', state);
+    broadcastUpdate(io, room);
   });
 }

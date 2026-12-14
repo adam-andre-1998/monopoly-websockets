@@ -12,6 +12,7 @@ import {
 } from '../game';
 import { drawRoomCard, getActionRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import { broadcastUpdate } from './update';
 import { chargeDebts, turnIsBlocked } from '../game/debt';
 import { beginOpeningRoll, rollForTurnOrder } from '../game/openingRoll';
 import { rollDie } from '../game/dice';
@@ -27,14 +28,14 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (!room || !playerId) return;
     const { state } = room;
     if (!state.players[playerId] || !beginOpeningRoll(state)) return;
-    io.to(room.id).emit('update', state);
+    broadcastUpdate(io, room);
   });
 
   socket.on('roll for order', (round) => {
     const playerId = socket.data.playerId;
     const room = getActionRoom(socket.data);
     if (!room || !playerId || !rollForTurnOrder(room.state, playerId, round)) return;
-    io.to(room.id).emit('update', room.state);
+    broadcastUpdate(io, room);
   });
 
   // Roll the dice (server-authoritative). The server generates the dice, moves
@@ -59,7 +60,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if ((mode === 'second') !== !!pending || (pending && pending.playerId !== id)) return;
     if (mode === 'first') {
       state.boardState.slowRoll = { playerId: id, firstDie: rollDie() };
-      io.to(room.id).emit('update', state);
+      broadcastUpdate(io, room);
       return;
     }
 
@@ -150,7 +151,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const price = tileState[currentTile].price ?? 0;
     if (player.accountBalance < price) {
       sendToLog(state, `${playerLog(player)} can't afford ${propertyLog(tileState[currentTile])}.`);
-      io.to(room.id).emit('update', state);
+      broadcastUpdate(io, room);
       return;
     }
     player.accountBalance -= price;
@@ -162,6 +163,6 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     };
     sendToLog(state, `${playerLog(player)} bought ${propertyLog(tileState[currentTile])}.`);
     finishTurn(state, playerId);
-    io.to(room.id).emit('update', state);
+    broadcastUpdate(io, room);
   });
 }

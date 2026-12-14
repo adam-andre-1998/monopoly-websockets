@@ -1,6 +1,7 @@
 import { playerLog, sendToLog } from '../game';
 import { getActionRoom, returnJailFreeCardToDeck } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import { broadcastUpdate } from './update';
 import { turnIsBlocked } from '../game/debt';
 
 export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
@@ -16,7 +17,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     if (state.boardState.currentPlayer.id !== playerId) return;
     if (player.accountBalance < 50) {
       sendToLog(state, `${playerLog(player)} can't afford the $50 bail.`);
-      io.to(room.id).emit('update', state);
+      broadcastUpdate(io, room);
       return;
     }
     player.accountBalance -= 50;
@@ -24,7 +25,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     player.isJail = false;
     player.jailRounds = 0;
     sendToLog(state, `${playerLog(player)} paid $50 bail and is free to move.`);
-    io.to(room.id).emit('update', state);
+    broadcastUpdate(io, room);
   });
 
   // Use a Get Out Of Jail Free card (current player, on their turn, while jailed).
@@ -44,6 +45,6 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     player.isJail = false;
     player.jailRounds = 0;
     sendToLog(state, `${playerLog(player)} used a Get Out Of Jail Free card.`);
-    io.to(room.id).emit('update', state);
+    broadcastUpdate(io, room);
   });
 }
