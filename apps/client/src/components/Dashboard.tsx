@@ -74,17 +74,18 @@ export default function Dashboard({ paused, roomCode, deedId, onCloseDeed }: {
   return (
     <section className="center__dashboard--container">
       <section className="center__dashboard">
-        <article className="center__dashboard--img" aria-hidden="true" />
-        <GameOverview roomCode={roomCode} />
-        <aside className="center__building-bank" aria-label={`Bank supply: ${state.boardState.housesAvailable} houses and ${state.boardState.hotelsAvailable} hotels available`}>
-          <span className="center__building-bank-title">Bank supply</span>
-          <span className="center__building-bank-item"><span className="building-icon building-icon--house" aria-hidden="true" /> {state.boardState.housesAvailable} houses</span>
-          <span className="center__building-bank-item"><span className="building-icon building-icon--hotel" aria-hidden="true" /> {state.boardState.hotelsAvailable} hotels</span>
-        </aside>
-        <aside className="center__deck-counts" aria-label={`Card decks: ${state.boardState.chanceCardsRemaining} Chance cards and ${state.boardState.communityChestCardsRemaining} Community Chest cards remaining`}>
-          <span className="center__deck-count center__deck-count--chance"><span className="center__deck-icon center__deck-icon--chance" aria-hidden="true" />Chance <strong>{state.boardState.chanceCardsRemaining}</strong></span>
-          <span className="center__deck-count center__deck-count--chest"><span className="center__deck-icon center__deck-icon--chest" aria-hidden="true" />Community Chest <strong>{state.boardState.communityChestCardsRemaining}</strong></span>
-        </aside>
+        <div className="board-summary">
+          <GameOverview roomCode={roomCode} activePlayerId={activePlayerId} />
+          <aside className="center__building-bank" aria-label={`Bank supply: ${state.boardState.housesAvailable} houses and ${state.boardState.hotelsAvailable} hotels available`}>
+            <span className="center__building-bank-title">Bank supply</span>
+            <span className="center__building-bank-item"><span className="building-icon building-icon--house" aria-hidden="true" /> {state.boardState.housesAvailable} houses</span>
+            <span className="center__building-bank-item"><span className="building-icon building-icon--hotel" aria-hidden="true" /> {state.boardState.hotelsAvailable} hotels</span>
+          </aside>
+          <aside className="center__deck-counts" aria-label={`Card decks: ${state.boardState.chanceCardsRemaining} Chance cards and ${state.boardState.communityChestCardsRemaining} Community Chest cards remaining`}>
+            <span className="center__deck-count center__deck-count--chance"><span className="center__deck-icon center__deck-icon--chance" aria-hidden="true" />Chance <strong>{state.boardState.chanceCardsRemaining}</strong></span>
+            <span className="center__deck-count center__deck-count--chest"><span className="center__deck-icon center__deck-icon--chest" aria-hidden="true" />Community Chest <strong>{state.boardState.communityChestCardsRemaining}</strong></span>
+          </aside>
+        </div>
         <PlayerList activePlayerId={activePlayerId} onTrade={setTradeTargetId} />
 
         <section className="center__dashboard__block game-dialogs">

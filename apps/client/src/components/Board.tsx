@@ -10,7 +10,7 @@ import Dice from './Dice';
 import Log from './Log';
 import Dashboard from './Dashboard';
 import JailPanel from './dashboard/JailPanel';
-import { canOpenDeed, GameOverview } from './GameViews';
+import { canOpenDeed } from './GameViews';
 
 const views = [
   ['board', 'Board'],
@@ -74,10 +74,6 @@ export default function Board({ roomCode, paused }: { roomCode?: string; paused:
             </section>
           </div>
           <section className="center">
-            {canStart && (
-              <button className="button__start-game button__start-game--board-corner" type="button"
-                onClick={() => socketFunctions.startGame()}>Start game</button>
-            )}
             <div className="game-actions">
               {canStart && <button className="game-button game-button--primary dice__start" type="button"
                 onClick={() => socketFunctions.startGame()}>Start game</button>}

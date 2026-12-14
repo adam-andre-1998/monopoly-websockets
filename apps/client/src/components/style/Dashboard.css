@@ -1,36 +1,20 @@
-.center__dashboard--container {
-  grid-area: 'dashboard';
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: 65%;
-  margin-top: 1vmin;
-  padding: 2vmin;
+.center__dashboard--container, .center__dashboard {
+  display: contents;
 }
 
-.center__dashboard {
-  display: flex;
-  flex: 1;
-  height: 95%;
-}
-
-.center__building-bank {
-  position: absolute;
-  z-index: 8;
-  top: 18%;
-  left: 50%;
+.center__building-bank, .center__deck-counts {
   display: flex;
   align-items: center;
-  gap: 1.2vmin;
-  transform: none;
-  padding: 0.7vmin 1.2vmin;
-  border: 1px solid rgba(30, 70, 35, 0.32);
-  border-radius: 1vmin;
-  background: rgba(248, 255, 240, 0.96);
-  box-shadow: 0 0.3vmin 0.8vmin rgba(0, 0, 0, 0.18);
-  color: #27432a;
-  font-size: 1.2vmin;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: clamp(0.78rem, 1.5vmin, 1rem);
+  font-weight: 600;
 }
 
 .center__building-bank-title {
@@ -46,23 +30,6 @@
   font-weight: 700;
 }
 
-.center__deck-counts {
-  position: absolute;
-  z-index: 8;
-  top: 29%;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 1.2vmin;
-  padding: 0.7vmin 1.2vmin;
-  border: 1px solid rgba(30, 70, 35, 0.32);
-  border-radius: 1vmin;
-  background: rgba(248, 255, 240, 0.96);
-  box-shadow: 0 0.3vmin 0.8vmin rgba(0, 0, 0, 0.18);
-  color: #27432a;
-  font-size: 1.2vmin;
-  white-space: nowrap;
-}
 
 .center__deck-count {
   display: inline-flex;
@@ -116,36 +83,6 @@
   border: 1px solid #18231a55;
   border-radius: 50%;
   box-shadow: 0 0 0 1px #fff8;
-}
-
-.center__dashboard--img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  top: -0.1%;
-  left: -0.1%;
-  background-image: url('../../house-rules-watermark.png');
-  background-repeat: no-repeat;
-  background-position: 96% 90%;
-  background-size: 18vmin;
-  pointer-events: none;
-}
-
-.center__dashboard__players {
-  margin-bottom: 1vmin;
-}
-
-.center__dashboard__block {
-  display: flex;
-  flex-direction: column;
-  width: 25%;
-  margin-right: 1%;
-  padding: 1%;
-  /* border: 1px solid black; */
-}
-
-.center__dashboard__block--players {
-  gap: 1vmin;
 }
 
 .center__dashboard__title {
@@ -315,51 +252,6 @@
     animation: none;
   }
 }
-
-.button__purchase--yes, .button__purchase--no, .button__start-game {
-  align-self: left;
-  border-radius: 0.5vmin;
-  padding: 0.5vmin 1vmin;
-  font-size: 1.5vmin;
-  background: rgb(200, 232, 170);
-  color: black;
-  width: 100%;
-  margin: 1vmin 0vmin;
-}
-
-.button__purchase--yes {
-  border: 1px solid rgb(0, 128, 0);
-  background: rgb(255, 255, 255, 0.5);
-}
-
-.button__purchase--no {
-  border: 1px solid rgb(255, 0, 0);
-  background: rgb(255, 255, 255, 0.5);
-}
-
-.button__start-game {
-  border: 1px solid grey;
-  background: rgb(255, 255, 255, 0.5);
-}
-
-.button__start-game--board-corner {
-  position: absolute;
-  z-index: 60;
-  top: 0.8rem;
-  left: 0.8rem;
-  width: auto;
-  margin: 0;
-  padding: 0.5rem 0.95rem;
-  border: 1px solid var(--action);
-  border-radius: 0.55rem;
-  background: var(--action);
-  color: white;
-  font-size: 0.9rem;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.button__start-game--board-corner:hover { background: var(--action-hover); }
 
 /* Dimmed backdrop that lifts a modal above the board and focuses attention. */
 .modal__overlay {

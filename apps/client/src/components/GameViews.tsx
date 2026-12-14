@@ -8,13 +8,13 @@ export const canOpenDeed = (id: number): boolean => {
   return type === 'normal' || type === 'railroad' || type === 'company';
 };
 
-export function GameOverview({ roomCode }: { roomCode?: string }) {
+export function GameOverview({ roomCode, activePlayerId }: { roomCode?: string; activePlayerId: string }) {
   const { state, playerId } = useContext(stateContext);
   const board = state.boardState;
-  const active = state.players[board.currentPlayer.id];
+  const active = state.players[activePlayerId];
   const me = typeof playerId === 'string' ? state.players[playerId] : undefined;
   const turn = board.winner?.name ?? (active
-    ? board.currentPlayer.id === playerId ? 'You' : active.name
+    ? activePlayerId === playerId ? 'You' : active.name
     : board.openingRoll ? 'Rolling for order' : 'Waiting to start');
 
   return (
