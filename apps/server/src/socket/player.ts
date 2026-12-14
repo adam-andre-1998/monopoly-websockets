@@ -1,10 +1,12 @@
 import { escapeHtml, sanitizeName, sendToLog, playerLog } from '../game';
-import { getOrCreateRoom, getRoom, deleteRoom, isRoomPaused, normalizeRoomId } from '../rooms';
+import { createRoom, getRoom, deleteRoom, isRoomPaused, normalizeRoomId, type Room } from '../rooms';
+import { openRoom } from './recovery';
+import { checkpoint, savesEnabled } from '../saves';
 import type { AppServer, AppSocket } from './types';
 import { publishResolution } from './auction';
 
 export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
-  socket.on('new player', (rawName, rawRoomId) => {
+  socket.on('new player', async (rawName, rawRoomId) => {
     const { playerId: joinedId, roomId: joinedRoom } = socket.data;
     if (joinedId) {
       const room = getRoom(joinedRoom);
@@ -21,7 +23,15 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       return;
     }
     const roomId = normalizeRoomId(rawRoomId);
-    const room = getOrCreateRoom(roomId);
+    let room: Room;
+    try {
+      room = await openRoom(roomId);
+    } catch {
+      console.error('Could not load room. Check Neon availability and DATABASE_URL.');
+      socket.emit('join rejected', 'Could not load the saved game. Please try again shortly.');
+      return;
+    }
+    if (!socket.connected || socket.data.playerId) return;
     const { state } = room;
     const sameName = ([, player]: [string, { name: string }]) => player.name.toLowerCase() === name.toLowerCase();
     const existing = Object.entries(state.players).find(sameName)
@@ -64,7 +74,33 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     publishResolution(io, room, socket);
   });
 
-  socket.on('disconnect', () => {
+  socket.on('new lobby', () => {
+    const room = getRoom(socket.data.roomId);
+    const id = socket.data.playerId;
+    if (!room || !id || !room.state.boardState.winner || !room.state.players[id]
+      || room.connections.get(id) !== socket.id) return;
+    const { connections, state } = room;
+    const fresh = createRoom(room.id);
+    for (const playerId of connections.keys()) {
+      const previous = state.players[playerId] ?? state.boardState.finishedPlayers[playerId];
+      if (!previous) continue;
+      const { name, color } = previous;
+      fresh.colors = fresh.colors.filter(candidate => candidate !== color);
+      fresh.state.players[playerId] = {
+        name, color, completedFirstLap: false, currentTile: 0, accountBalance: 1500,
+        isJail: false, jailRounds: 0, getOutOfJailCards: 0, getOutOfJailCardDecks: [],
+      };
+      fresh.state.boardState.players.push(playerId);
+      sendToLog(fresh.state, `${playerLog(previous)} joined the game.`);
+    }
+    clearTimeout(room.cardTimer);
+    delete room.cardTimer;
+    delete room.lastDraw;
+    Object.assign(room, fresh, { connections });
+    publishResolution(io, room);
+  });
+
+  socket.on('disconnect', (reason) => {
     const room = getRoom(socket.data.roomId);
     const { playerId } = socket.data;
     if (!room || !playerId || room.connections.get(playerId) !== socket.id) return;
@@ -101,7 +137,11 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     if (room.connections.size === 0 && (!hasMatch || state.boardState.winner)) {
       if (room.auctionTimer) clearInterval(room.auctionTimer);
       if (room.cardTimer) clearTimeout(room.cardTimer);
-      deleteRoom(room.id);
+      if (!savesEnabled) deleteRoom(room.id);
+      else {
+        if (!hasMatch && reason !== 'server shutting down') Object.assign(room, createRoom(room.id));
+        checkpoint(io, room);
+      }
       return;
     }
     publishResolution(io, room);

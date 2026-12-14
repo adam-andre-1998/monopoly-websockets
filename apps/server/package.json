@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@monopoly/shared": "workspace:*",
+    "@neondatabase/serverless": "^1.2.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.6.2",
     "socket.io": "^4.8.3",

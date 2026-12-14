@@ -8,13 +8,29 @@ import { checkWinner, nextTurn } from './turn';
 export type Debt = NonNullable<GameState['boardState']['pendingDebt']>;
 type DeedChoice = 'mortgaged' | 'unmortgaged' | 'decline';
 
-interface DebtResolution {
+export interface SavedDebt {
   debts: Debt[];
   bankDeeds: number[];
+  turnPlayer: string;
+  bail: boolean;
+}
+
+interface DebtResolution extends SavedDebt {
   resume: () => void;
 }
 
 const resolutions = new WeakMap<GameState, DebtResolution>();
+export function saveDebt(state: GameState): SavedDebt | undefined {
+  const current = resolutions.get(state);
+  if (!current) return;
+  const { debts, bankDeeds, turnPlayer, bail } = current;
+  return { debts, bankDeeds, turnPlayer, bail };
+}
+
+export function restoreDebt(state: GameState, saved: SavedDebt, resume: () => void): void {
+  if (state.boardState.pendingDebt) state.boardState.pendingDebt = saved.debts[0];
+  resolutions.set(state, { ...saved, resume });
+}
 const returnedCards = new WeakMap<GameState, Array<'chance' | 'chest'>>();
 
 export const takeReturnedCards = (state: GameState): Array<'chance' | 'chest'> => {
@@ -148,7 +164,10 @@ export const chargeDebts = (state: GameState, debts: Debt[], resume: () => void)
     resume();
     return;
   }
-  resolutions.set(state, { debts: payable, bankDeeds: [], resume });
+  resolutions.set(state, {
+    debts: payable, bankDeeds: [], resume,
+    turnPlayer: state.boardState.currentPlayer.id, bail: payable[0].reason === 'bail',
+  });
   continueDebtResolution(state);
 };
 

@@ -49,7 +49,7 @@ Everything that happens is written to the in-game log / chat — keep an eye on 
 
 - **Monorepo:** pnpm workspaces — `apps/server`, `apps/client`, `packages/shared`.
 - **Server:** Express + Socket.IO (TypeScript, run directly with `tsx`). Game state
-  lives in memory, one independent game per room.
+  lives in memory, with optional Neon PostgreSQL checkpoints per room.
 - **Client:** React 19 + Vite (TypeScript).
 - **Shared:** board data, card decks, and the end-to-end typed Socket.IO event
   contracts imported by both sides via `@monopoly/shared`.
@@ -114,6 +114,42 @@ pnpm --filter @monopoly/server start
 
 Health check path is `/healthz`. Expect a one-time cold start on the free plan.
 
+### Persistent rooms on Render (Docker or Blueprint)
+
+1. In Neon, create a project near the Render region. Use **Connect**, select
+   the database and copy its PostgreSQL connection string with SSL enabled.
+   The role needs permission to create a table and read/write its rows.
+2. In the Render web service, open **Environment** and add `DATABASE_URL`.
+   Paste the string as the value without quotes. Keep it server-side, out of
+   source control, build arguments, and all `VITE_` variables.
+3. Deploy this code with that variable set, using one web service instance.
+   Do this between games. Deploying cannot recover a previous in-memory match.
+4. Join a room. The first join creates `game_saves` automatically. Look for
+   `Neon game saves ready.` in Render logs. You can inspect the save timestamps
+   in the Neon SQL editor without exposing the game data:
+
+   ```sql
+   SELECT room_code, updated_at, expires_at
+   FROM game_saves ORDER BY updated_at DESC;
+   ```
+
+Without `DATABASE_URL` the server runs in memory only. With it set, a failed
+load blocks joining instead of replacing an existing game. Saves run in the
+background after game actions, skipping token steps and auction clock ticks.
+Players see a warning while failed writes retry. An abrupt crash can lose
+changes since the last successful write.
+
+Rejoin with the same name and room code. Active matches wait for every
+remaining player. A move can replay its animation from the beginning using
+the saved dice or card. Auctions resume from the saved countdown and cards
+get a fresh reading timer. Unaccepted trades are canceled on disconnect.
+The winner can choose **New game in this room** to replace the result with a
+new lobby for connected players.
+
+Unfinished games expire after seven days of inactivity and results after
+24 hours. Expired records are cleaned up on subsequent room loads. Use a
+distinct room code for each group, as names and room codes identify seats.
+
 ### Docker / Cloud Run
 
 A multi-stage [`Dockerfile`](./Dockerfile) builds the client and runs the server.
@@ -173,5 +209,5 @@ you can keep spectating and chatting.
 Ideas for later:
 
 - [x] Doubles rules: roll again after a double, and go to jail on three doubles in a row
-- [ ] Persist games so they survive a server restart (state is in-memory only)
+- [x] Persist games across server restarts with optional Neon PostgreSQL
 - [ ] Reconnect to your seat after a dropped connection (you're currently removed on disconnect)

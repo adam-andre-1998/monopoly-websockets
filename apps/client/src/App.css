@@ -12,3 +12,19 @@
 .pause-overlay.modal__overlay {
   z-index: 1300;
 }
+
+.save-warning {
+  position: fixed;
+  z-index: 1400;
+  top: max(0.5rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95vw;
+  padding: 0.55rem 1rem;
+  border-radius: 0.6rem;
+  background: #ffdf9a;
+  color: #482809;
+  font-size: 0.9rem;
+  pointer-events: none;
+}

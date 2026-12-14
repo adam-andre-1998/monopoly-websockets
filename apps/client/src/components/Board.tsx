@@ -73,7 +73,8 @@ export default function Board({ roomCode, paused }: { roomCode?: string; paused:
             {isMyTurn && <div className="game-jail"><JailPanel /></div>}
           </div>
           <Log entries={board.logs} loaded={state.loaded} activitySelected={view === 'activity'} />
-          <Dashboard paused={paused} roomCode={roomCode} deedId={deedId} onCloseDeed={() => setDeedId(undefined)} />
+          <Dashboard key={board.gameStarted ? 'playing' : 'lobby'} paused={paused} roomCode={roomCode}
+            deedId={deedId} onCloseDeed={() => setDeedId(undefined)} />
         </section>
       </div>
     </div>

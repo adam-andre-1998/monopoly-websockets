@@ -54,7 +54,7 @@ const startAuctionTimer = (io: AppServer, room: Room): void => {
       endAuction(io, room);
       return;
     }
-    broadcastUpdate(io, room);
+    broadcastUpdate(io, room, undefined, false);
   }, 1000);
 };
 

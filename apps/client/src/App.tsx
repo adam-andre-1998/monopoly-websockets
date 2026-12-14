@@ -88,6 +88,7 @@ export default function App() {
   const [playerId, setPlayerId] = useState<string | false>(false);
   const [seatReady, setSeatReady] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [saveWarning, setSaveWarning] = useState(false);
   const [joinError, setJoinError] = useState('');
   const joinRequest = useRef<{ name: string; roomId: string } | null>(null);
 
@@ -121,6 +122,7 @@ export default function App() {
     const onStep = (tile: number) => dispatch({ type: 'step', tile });
 
     socket.on('connect', onConnect);
+    socket.on('save warning', setSaveWarning);
     socket.on('disconnect', onDisconnect);
     socket.on('seat joined', onSeatJoined);
     socket.on('join rejected', onJoinRejected);
@@ -129,6 +131,7 @@ export default function App() {
 
     return () => {
       socket.off('connect', onConnect);
+      socket.off('save warning', setSaveWarning);
       socket.off('disconnect', onDisconnect);
       socket.off('seat joined', onSeatJoined);
       socket.off('join rejected', onJoinRejected);
@@ -150,6 +153,7 @@ export default function App() {
         {playerId ? (
           <>
             <div className="game-root" inert={paused}><Board roomCode={joinRequest.current?.roomId} paused={paused} /></div>
+            {saveWarning && <p role="alert" className="save-warning">Game progress hasn’t been saved. Retrying…</p>}
             {paused && (
               <GameDialog titleId="room-pause-title" className="modal__card--offers" overlayClassName="pause-overlay">
                   <h2 id="room-pause-title">{!seatReady ? 'Reconnecting to your room' : 'Game paused'}</h2>

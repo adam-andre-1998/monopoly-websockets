@@ -10,6 +10,7 @@ import type {
 } from './types';
 
 export interface ServerToClientEvents {
+  'save warning': (unsaved: boolean) => void;
   // boardState.logs starts at logOffset. Zero replaces the client's history.
   update: (state: GameState, logOffset: number) => void;
   'token step': (tile: number) => void;
@@ -23,6 +24,7 @@ export interface ServerToClientEvents {
 export interface ClientToServerEvents {
   'new player': (name: string, roomId: string) => void;
   'start game': (payload: string) => void;
+  'new lobby': () => void;
   'roll for order': (round: number) => void;
   'send chat': (message: string) => void;
   // The server rolls the dice, moves the player, and resolves the tile it lands

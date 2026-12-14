@@ -11,7 +11,7 @@ const ordinal = (place: number): string => {
 };
 
 export default function WinnerBanner() {
-  const { state } = useContext(stateContext);
+  const { state, playerId, socket } = useContext(stateContext);
   const { winner, finishedPlayers } = state.boardState;
   const standings = winner
     ? [winner, ...Object.values(finishedPlayers).reverse()
@@ -30,6 +30,11 @@ export default function WinnerBanner() {
           </li>
         ))}
       </ol>
+      {playerId && state.players[playerId] && (
+        <button type="button" className="game-button game-button--primary" onClick={() => socket.emit('new lobby')}>
+          New game in this room
+        </button>
+      )}
     </GameDialog>
   );
 }

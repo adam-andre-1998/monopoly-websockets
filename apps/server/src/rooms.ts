@@ -20,11 +20,14 @@ export interface Room {
   colors: string[];
   connections: Map<string, string>;
   publishedLogCount: number;
+  revision?: string;
+  saveWarning?: boolean;
   // Interval handle for a running property auction's countdown, if any.
   auctionTimer?: ReturnType<typeof setInterval>;
   pendingTrades: Map<string, TradeOffer>;
   chanceDeck: CardDeck;
   chestDeck: CardDeck;
+  lastDraw?: { card: GameCard; deck: 'chance' | 'chest' };
   cardTimer?: ReturnType<typeof setTimeout>;
   afterCard?: () => void;
   playback?: { delay: number; advance: () => void; timer?: ReturnType<typeof setTimeout> };
@@ -88,6 +91,7 @@ export const drawRoomCard = (room: Room, deckName: 'chance' | 'chest'): GameCard
   }
   const card = deck.drawPile.pop();
   if (!card) return undefined;
+  room.lastDraw = { card, deck: deckName };
   if (!card.getOutOfJailFree) deck.discardPile.push(card);
   if (deckName === 'chance') room.state.boardState.chanceCardsRemaining = deck.drawPile.length;
   else room.state.boardState.communityChestCardsRemaining = deck.drawPile.length;
@@ -111,19 +115,21 @@ export const normalizeRoomId = (raw: unknown): string => {
   return value || 'LOBBY';
 };
 
-export const getOrCreateRoom = (id: string): Room => {
+export const createRoom = (id: string): Room => ({
+  id,
+  state: freshState(),
+  colors: freshColors(),
+  connections: new Map(),
+  publishedLogCount: 0,
+  pendingTrades: new Map(),
+  chanceDeck: freshDeck(chanceCards),
+  chestDeck: freshDeck(chestCards),
+});
+
+export const getOrCreateRoom = (id: string, restored?: Room): Room => {
   let room = rooms.get(id);
   if (!room) {
-    room = {
-      id,
-      state: freshState(),
-      colors: freshColors(),
-      connections: new Map(),
-      publishedLogCount: 0,
-      pendingTrades: new Map(),
-      chanceDeck: freshDeck(chanceCards),
-      chestDeck: freshDeck(chestCards),
-    };
+    room = restored ?? createRoom(id);
     rooms.set(id, room);
   }
   return room;

@@ -253,23 +253,7 @@ export const resolveTile = (
         deck: tile.tileType,
         message: card.message,
       });
-      const tileBeforeCard = player.currentTile;
-      const arrive = () => applyCard(state, playerId, card, deckName, () => {
-        if (!state.players[playerId]) return;
-        if (player.currentTile !== tileBeforeCard && !player.isJail) {
-          resolveTile(state, playerId, diceResult, drawCard, {
-            railroadRentMultiplier: card.railroadRentMultiplier,
-            utilityRentMultiplier: card.utilityRentMultiplier,
-          }, movement);
-        } else if (player.isJail) {
-          nextTurn(state);
-        } else {
-          finishTurn(state, playerId);
-        }
-      });
-      const steps = cardSteps(card, tileBeforeCard);
-      if (steps && movement) movement.afterCard(cardId, steps, !!card.goToJail, arrive);
-      else arrive();
+      resolveDrawnCard(state, playerId, diceResult, card, deckName, cardId, drawCard, movement);
       break;
     }
     default:
@@ -277,6 +261,30 @@ export const resolveTile = (
       break;
   }
 };
+
+export function resolveDrawnCard(
+  state: GameState, playerId: string, diceResult: number, card: GameCard, deckName: CardDeckName,
+  cardId: number, drawCard?: CardDrawer, movement?: Movement,
+): void {
+  const tileBeforeCard = state.players[playerId].currentTile;
+  const arrive = () => applyCard(state, playerId, card, deckName, () => {
+    const player = state.players[playerId];
+    if (!player) return;
+    if (player.currentTile !== tileBeforeCard && !player.isJail) {
+      resolveTile(state, playerId, diceResult, drawCard, {
+        railroadRentMultiplier: card.railroadRentMultiplier,
+        utilityRentMultiplier: card.utilityRentMultiplier,
+      }, movement);
+    } else if (player.isJail) {
+      nextTurn(state);
+    } else {
+      finishTurn(state, playerId);
+    }
+  });
+  const steps = cardSteps(card, tileBeforeCard);
+  if (steps && movement) movement.afterCard(cardId, steps, !!card.goToJail, arrive);
+  else arrive();
+}
 
 // Resolve a roll made from jail. Doubles free the player; on the third attempt,
 // a failed roll requires $50 bail. Escaping players move and resolve their tile.
@@ -286,6 +294,7 @@ export const handleJailRoll = (
   dice: DiceValue,
   drawCard?: CardDrawer,
   movement?: Movement,
+  bailPaid = false,
 ): void => {
   const player = state.players[playerId];
   if (!player) return;
@@ -312,7 +321,7 @@ export const handleJailRoll = (
       if (movement) movement.walk(diceResult, arrive);
       else arrive();
     };
-    if (thirdAttempt && !rolledDoubles) {
+    if (thirdAttempt && !rolledDoubles && !bailPaid) {
       chargeDebts(state, [{ debtorId: playerId, creditorId: null, amount: 50, reason: 'bail' }], leaveJail);
     } else {
       leaveJail();
