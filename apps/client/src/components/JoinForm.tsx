@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import './style/JoinForm.css';
 
+const playerNames = ['Adam', 'Carolina', 'Megan', 'Patrick', 'Sergio'];
+
 interface JoinFormProps {
   onJoin: (name: string, roomId: string) => void;
   joining: boolean;
@@ -26,16 +28,26 @@ export default function JoinForm({ onJoin, joining, error }: JoinFormProps) {
         <p className="join__subtitle">Join a room to play. Share the room code with friends to play together.</p>
 
         <label className="join__label" htmlFor="join-name">Your name</label>
-        <input
-          id="join-name"
-          className="join__input"
-          type="text"
-          value={name}
-          maxLength={20}
-          placeholder="e.g. Marcin"
-          onChange={e => setName(e.target.value)}
-          autoFocus
-        />
+        <div className="join__name">
+          <input
+            id="join-name"
+            className="join__input"
+            type="text"
+            value={name}
+            maxLength={20}
+            placeholder="Type or choose a name"
+            onChange={e => setName(e.target.value)}
+            autoFocus
+          />
+          <select
+            aria-label="Choose a preset name"
+            value={playerNames.includes(name) ? name : ''}
+            onChange={e => setName(e.target.value)}
+          >
+            <option value="" disabled>Choose a name</option>
+            {playerNames.map(player => <option key={player}>{player}</option>)}
+          </select>
+        </div>
 
         <label className="join__label" htmlFor="join-room">Room code</label>
         <input
